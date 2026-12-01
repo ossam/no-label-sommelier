@@ -34,6 +34,22 @@ NLS.CHAPTERS = [
     pay: 2400,
     hints: 2,
     revisitMax: 2   // 前の章の最後の夜にまちがえた客は、この章の最初の夜に来る
+  },
+  {
+    id: 3,
+    title: 'ソーヴィニヨン・ブランとリースリング',
+    season: 'autumn',
+    seasonLabel: '晩秋',
+    month: 11,
+    days: [
+      { date:19, n:6, pat:52, gap:[6,11] },   // ボージョレ・ヌーヴォー解禁日（11月の第3木曜日）
+      { date:20, n:6, pat:48, gap:[5,10], heroine:true },
+      { date:21, n:6, pat:45, gap:[5,10] }
+    ],
+    storyDate: 25,
+    pay: 3000,
+    hints: 2,
+    revisitMax: 2
   }
 ];
 

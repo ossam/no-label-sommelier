@@ -127,10 +127,11 @@ const E = NLS.engine = {
   startStory() { this.st = { i: 0, d: 0, cards: [] }; },
   storyStep() { return this.story().story.steps[this.st.i]; },
   // 選択肢を選ぶ。{ pre: 次の場面の前に出す文, face } か、最後なら { ending }
-  storyChoose(idx) {
+  // クイズは ans（選んだ選択肢の文字）で判定する。選択肢は並べ替えて出すので、番号では決めない
+  storyChoose(idx, ans) {
     const st = this.st, s = this.storyStep();
     if (s.quiz) {
-      const q = this.question(s.quiz), ok = this.options(q)[idx] === q.answer;
+      const q = this.question(s.quiz), ok = ans === q.answer;
       if (ok) st.d++;
       st.cards.push(q.memo); st.i++;
       return { pre: ok ? q.ok : q.ng };
@@ -157,14 +158,41 @@ const E = NLS.engine = {
       revisit: Math.min(S.miss.filter(q => !q.scene).length, this.ch.revisitMax)
     };
   },
-  // 試作用：第2章から始める（第1章で信用+6、2人まちがえた状態）
-  jumpToChapter2() {
+  // 試作用：第n章から始める（前の章までで信用を章ごとに+6、前の章で2人まちがえた状態）
+  jumpToChapter(n) {
     this.reset(); const S = this.S;
-    S.trust = 6; S.yen = 14400;
-    const ch1 = NLS.QUESTIONS.filter(q => q.chapter === 1 && !q.scene);
-    ch1.forEach(q => S.seen.add(q.id));
-    S.miss = shuffle(ch1).slice(0, 2);
+    const before = NLS.QUESTIONS.filter(q => q.chapter < n && !q.scene);
+    S.trust = 6 * (n - 1);
+    S.yen = NLS.CHAPTERS.filter(c => c.id < n).reduce((y, c) => y + c.pay * 8, 0);
+    before.forEach(q => S.seen.add(q.id));
+    S.miss = shuffle(before.filter(q => q.chapter === n - 1)).slice(0, 2);
+    this.setChapter(n - 1);
     return this.advanceChapter();
+  },
+
+  // ── セーブ（ブラウザに保存） ──
+  // point：どこから再開するか。'day'＝閉店後（次は翌日か物語の日）、'chapter'＝章のはじめ、'finale'＝章の終わり
+  SAVE_KEY: 'nls-save-v1',
+  save(point) {
+    const S = this.S;
+    const data = { v: 1, point, at: Date.now(), S: { ...S, miss: S.miss.map(q => q.id), seen: [...S.seen] } };
+    try { localStorage.setItem(this.SAVE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
+  },
+  loadSave() {
+    try {
+      const d = JSON.parse(localStorage.getItem(this.SAVE_KEY));
+      if (!d || d.v !== 1 || !NLS.CHAPTERS.some(c => c.id === d.S.chapter)) return null;
+      return d;
+    } catch (e) { return null; }
+  },
+  clearSave() { try { localStorage.removeItem(this.SAVE_KEY); } catch (e) {} },
+  restore(d) {
+    this.reset(); const S = this.S, x = d.S;
+    this.setChapter(x.chapter);
+    Object.assign(S, { day: x.day, yen: x.yen, trust: x.trust, shop: { ...S.shop, ...x.shop } });
+    S.miss = (x.miss || []).map(id => this.question(id)).filter(Boolean);
+    S.seen = new Set((x.seen || []).filter(id => this.question(id)));
+    return d.point;
   },
   storyEnding(k) {
     const e = this.story().story.endings.find(e => e.k === k && this.st.d >= (e.minD ?? -Infinity));
