@@ -108,6 +108,21 @@ NLS.CHAPTERS = [
     storyDate: 13,  // 雪解けの土曜日（別荘を手放すフランス人の元外交官）
     hints: 2,
     revisitMax: 2
+  },
+  {
+    id: 8,
+    title: 'イタリア',
+    season: 'spring',
+    seasonLabel: '春',
+    month: 4,
+    days: [
+      { date:13, n:7, pat:44, gap:[4,9] },
+      { date:14, n:7, pat:42, gap:[4,9], heroine:true },
+      { date:15, n:7, pat:41, gap:[4,8] }
+    ],
+    storyDate: 17,  // 貸し切りの土曜日（イタリア人シェフと、シチリアから来た母）
+    hints: 2,
+    revisitMax: 2
   }
 ];
 

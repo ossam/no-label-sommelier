@@ -11,5 +11,7 @@ NLS.CAST = {
   critic:  { body:'#2c3038', hair:'#8d8781', hairStyle:2, glasses:true, scarf:true, skin:'#e2bc98' }, // 覆面の評論家（第4章の物語の客。白いマフラー）
   kuroda:  { body:'#151517', hair:'#6a4422', hairStyle:2, chain:true, shades:true, skin:'#e4b890' }, // 黒田（第5章の物語の客。黒い革、金の鎖、夜でもサングラス）
   bandman: { body:'#3b3a3f', hair:'#2a2622', hairStyle:1, skin:'#e2b994' },                 // 田所（第6章の物語の客。元バンドマン。長めの髪、くたびれたダウン）
-  diplomat:{ body:'#6b5a44', hair:'#e4e0d8', hairStyle:2, scarf:true, skin:'#ecc9a8' }       // ジラール（第7章の物語の客。フランス人の元外交官。ツイード、白髪）
+  diplomat:{ body:'#6b5a44', hair:'#e4e0d8', hairStyle:2, scarf:true, skin:'#ecc9a8' },      // ジラール（第7章の物語の客。フランス人の元外交官。ツイード、白髪）
+  chef:    { body:'#efece4', hair:'#3a2a1c', hairStyle:2, skin:'#dcb08a' },                  // マルコ（第8章の物語の客。シチリア生まれの料理人。白いコックコート）
+  mamma:   { body:'#1d1a1c', hair:'#cfc8be', hairStyle:1, chain:true, skin:'#d9ae88' }       // ロザ（第8章。マルコの母。黒いワンピースに金の十字架）
 };

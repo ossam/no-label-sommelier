@@ -56,7 +56,7 @@ const ui = NLS.ui = {
   },
   // 窓の外。月ごとに季節を描く（いまは9月〜2月）
   drawWindow(month) {
-    const sky = { 1: '#141b2e', 2: '#2a2f3d', 3: '#25304e', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
+    const sky = { 1: '#141b2e', 2: '#2a2f3d', 3: '#25304e', 4: '#283a5c', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
     let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month === 2 ? .12 : month >= 11 ? .6 : .85}"/>`;
     if (month === 10) {
       [[44,140,16,'#b8432a'],[72,132,20,'#d79a2e'],[102,142,15,'#9c2f22']].forEach(([x, y, r, c]) => {
@@ -98,6 +98,14 @@ const ui = NLS.ui = {
       [[42,114],[37,106],[72,102],[78,96],[52,96],[66,118]].forEach(([x, y]) => { h += `<circle cx="${x}" cy="${y}" r="1.8" fill="#9cb86a"/>`; });
       h += `<path d="M30 158 V150 q10 -4 18 -1 q6 -6 16 -2 V158Z M86 158 V148 q14 -6 36 0 V158Z" fill="#eef2f8" opacity=".85"/><ellipse cx="76" cy="155" rx="12" ry="2.2" fill="#8fa3c8" opacity=".5"/>`;
       [[48,8],[84,10],[110,6]].forEach(([x, l]) => { h += `<path d="M${x - 2} 42 L${x} ${42 + l} L${x + 2} 42Z" fill="#dfe8f3" opacity=".75"/><circle cx="${x}" cy="${48 + l}" r="1.1" fill="#cfe0f5" opacity=".9"/>`; });
+    } else if (month === 4) {
+      // 春：満開の桜、芽吹いた草、舞う花びら
+      h += `<rect x="62" y="118" width="5" height="40" fill="#4a3a2c"/><path d="M64 128 l-14 -12 M64 122 l14 -14" stroke="#4a3a2c" stroke-width="2.4" stroke-linecap="round"/>`;
+      [[64,104,20],[46,114,14],[82,108,15],[56,94,12],[74,92,12]].forEach(([x, y, r], i) => {
+        h += `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 2 ? '#f2c4d0' : '#e9a9bb'}" opacity=".92"/>`; });
+      h += `<path d="M30 158 V150 q30 -6 46 -2 q24 -4 46 0 V158Z" fill="#5f8a4e" opacity=".85"/>`;
+      [[36,70],[100,80],[112,126],[40,134],[92,140],[108,60]].forEach(([x, y], i) => {
+        h += `<ellipse cx="${x}" cy="${y}" rx="2.2" ry="1.3" fill="#f6d3dc" transform="rotate(${i * 50} ${x} ${y})"/>`; });
     } else h += `<path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>`;
     $('#win').innerHTML = h;
   },
