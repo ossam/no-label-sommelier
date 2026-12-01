@@ -78,6 +78,21 @@ NLS.CHAPTERS = [
     storyDate: 17,  // 店長のいない土曜日（黒田）
     hints: 2,
     revisitMax: 2
+  },
+  {
+    id: 6,
+    title: 'シラーと個性派たち',
+    season: 'winter',
+    seasonLabel: '大雪',
+    month: 2,
+    days: [
+      { date:9,  n:6, pat:46, gap:[5,10] },
+      { date:10, n:6, pat:44, gap:[5,9], heroine:true },
+      { date:11, n:6, pat:42, gap:[5,9] }
+    ],
+    storyDate: 13,  // 大雪と停電の土曜日（元バンドマン。ヒロインが帰れなくなる）
+    hints: 2,
+    revisitMax: 2
   }
 ];
 

@@ -24,7 +24,7 @@
 2. `data/chapters.js` に章の設定を1つ足す
 3. `index.html` の `<script>` に2行足す
 4. `node tools/check-data.js` で点検する（ID の重複、タグの書き間違い、誤答の数、タグごとの問題数）
-5. 新しい月の窓の絵が要るときは `js/ui.js` の `drawWindow` に足す（いまは9月、10月、11月、12月、1月）
+5. 新しい月の窓の絵が要るときは `js/ui.js` の `drawWindow` に足す（いまは9月〜2月）
 
 ## 章をまたぐ仕組み
 
@@ -51,6 +51,10 @@
 - 開店前のひとことは `data/story/chNN.js` の `alone`。閉店後の店長の台詞のかわりは `data/story/common.js` の `dayEnd.alone`
 - 物語の日を店長なしにするときは `story.alone: true`
 - 留守の夜にも出る注文の台詞（ok / ng）には、店長を登場させない
+
+## 停電の夜（物語の日）
+
+- 物語の日の step に `dark:true` を書くと、店が暗くなってカウンターにろうそくが三本ともる。`dark:false` で戻る。章の終わりの画面では自動で明るくなる（第6章）
 
 ## 物語の日の客が二人のとき
 
