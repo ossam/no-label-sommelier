@@ -10,7 +10,7 @@ const SEATX = [110, 215, 320, 425, 530];
 const wcol = q => q.glass || (/ロゼ/.test(q.answer) ? '#e79aa4' : /赤/.test(q.answer) ? '#8e1b2e' : '#e6cf7d');
 
 // ── 人物の絵 ──
-const person = (x, y, o) => { const { skin='#e8c4a0', hair='#2a1f1a', body='#5a6b8c', hairStyle=0, glasses=false, face=0, scale=1, pearl=false } = o;
+const person = (x, y, o) => { const { skin='#e8c4a0', hair='#2a1f1a', body='#5a6b8c', hairStyle=0, glasses=false, face=0, scale=1, pearl=false, scarf=false } = o;
  const s = scale, mouth = face===1 ? `<path d="M${x-6} ${y-36*s} q6 6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>` : face===-1 ? `<path d="M${x-6} ${y-32*s} q6 -6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>` : `<line x1="${x-5}" y1="${y-34*s}" x2="${x+5}" y2="${y-34*s}" stroke="#3a2a22" stroke-width="2"/>`;
  const hairs = [`<path d="M${x-22*s} ${y-50*s} q22 -30 44 0 v-6 q-22 -22 -44 0z" fill="${hair}"/>`,
   `<path d="M${x-24*s} ${y-30*s} q-2 -44 24 -44 q26 0 24 44 l-6 0 q0 -30 -18 -30 q-18 0 -18 30z" fill="${hair}"/>`,
@@ -18,6 +18,7 @@ const person = (x, y, o) => { const { skin='#e8c4a0', hair='#2a1f1a', body='#5a6
  return `<g><path d="M${x-30*s} ${y+40*s} q0 -42 30 -46 q30 4 30 46z" fill="${body}"/>
  ${pearl ? `<path d="M${x-13*s} ${y-8*s} q${13*s} ${12*s} ${26*s} 0" stroke="#f3ece0" stroke-width="3" stroke-dasharray="1 3" stroke-linecap="round" fill="none"/>` : ''}
  <circle cx="${x}" cy="${y-40*s}" r="${22*s}" fill="${skin}"/>${hairs}
+ ${scarf ? `<path d="M${x-17*s} ${y-17*s} q${17*s} ${9*s} ${34*s} 0 v${7*s} q${-17*s} ${9*s} ${-34*s} 0z" fill="#efeae0"/><path d="M${x+6*s} ${y-6*s} l${3*s} ${24*s} h${8*s} l${-2*s} ${-25*s}z" fill="#e2dccf"/>` : ''}
  <circle cx="${x-8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/><circle cx="${x+8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/>
  ${glasses ? `<g fill="none" stroke="#c9c9c9" stroke-width="1.6"><circle cx="${x-8*s}" cy="${y-43*s}" r="6"/><circle cx="${x+8*s}" cy="${y-43*s}" r="6"/><line x1="${x-2}" y1="${y-43*s}" x2="${x+2}" y2="${y-43*s}"/></g>` : ''}${mouth}</g>`; };
 
@@ -51,8 +52,8 @@ const ui = NLS.ui = {
   },
   // 窓の外。月ごとに季節を描く（いまは9月、10月、11月）
   drawWindow(month) {
-    const sky = { 10: '#232c50', 11: '#1c2236' }[month] || '#2b3557';
-    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month === 11 ? .6 : .85}"/>`;
+    const sky = { 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
+    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month >= 11 ? .6 : .85}"/>`;
     if (month === 10) {
       [[44,140,16,'#b8432a'],[72,132,20,'#d79a2e'],[102,142,15,'#9c2f22']].forEach(([x, y, r, c]) => {
         h += `<rect x="${x - 2}" y="${y}" width="4" height="${158 - y}" fill="#3a2a1c"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 2.4}" fill="#fff" opacity=".12"/>`; });
@@ -65,6 +66,14 @@ const ui = NLS.ui = {
         h += `<path d="M${x} 158 V112" stroke-width="4"/><path d="M${x} 130 l${-14 * d} -16 M${x} 120 l${12 * d} -18 M${x} 112 l${-6 * d} -16 M${x - 14 * d} 114 l${-6 * d} -8" stroke-width="2"/>`; });
       h += `</g><rect x="30" y="150" width="92" height="8" fill="#cfd6e6" opacity=".35"/>`;
       [[38,123,'#9c2f22'],[108,104,'#b8432a']].forEach(([x, y, c]) => { h += `<ellipse cx="${x}" cy="${y}" rx="3" ry="1.6" fill="${c}"/>`; });
+    } else if (month === 12) {
+      // 雪景色：雪をかぶったもみの木と、積もった雪、降る雪
+      [[52,1],[96,.8]].forEach(([x, k]) => { const t = 104 + (1 - k) * 30;
+        h += `<rect x="${x - 2}" y="146" width="4" height="10" fill="#3a2a1c"/><path d="M${x} ${t} L${x - 18 * k} 148 H${x + 18 * k}Z" fill="#23402e"/>`
+          + `<path d="M${x} ${t} L${x - 7 * k} ${t + 16 * k} q${7 * k} 4 ${14 * k} 0Z M${x - 13 * k} ${t + 34 * k} q${13 * k} 5 ${26 * k} 0 l-2 -5 q${-11 * k} 4 ${-22 * k} 0Z" fill="#e8edf5" opacity=".9"/>`; });
+      h += `<path d="M30 158 V148 q24 -8 46 -2 q24 -6 46 2 V158Z" fill="#e8edf5" opacity=".85"/>`;
+      [[40,56],[66,48],[112,92],[44,100],[78,84],[104,124],[58,128],[118,58],[34,78],[88,60]].forEach(([x, y], i) => {
+        h += `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.3 : 1.9}" fill="#fff" opacity=".8"/>`; });
     } else h += `<path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>`;
     $('#win').innerHTML = h;
   },

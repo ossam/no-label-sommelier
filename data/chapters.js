@@ -50,6 +50,22 @@ NLS.CHAPTERS = [
     pay: 3000,
     hints: 2,
     revisitMax: 2
+  },
+  {
+    id: 4,
+    title: 'ピノ・ノワール',
+    season: 'winter',
+    seasonLabel: '初冬',
+    month: 12,
+    days: [
+      { date:9,  n:6, pat:50, gap:[5,10] },
+      { date:10, n:6, pat:46, gap:[5,10], heroine:true },
+      { date:11, n:6, pat:44, gap:[5,9] }
+    ],
+    storyDate: 19,  // 雪の土曜日（覆面の評論家）
+    pay: 3600,
+    hints: 2,
+    revisitMax: 2
   }
 ];
 
