@@ -56,7 +56,7 @@ const ui = NLS.ui = {
   },
   // 窓の外。月ごとに季節を描く（いまは9月〜2月）
   drawWindow(month) {
-    const sky = { 1: '#141b2e', 2: '#2a2f3d', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
+    const sky = { 1: '#141b2e', 2: '#2a2f3d', 3: '#25304e', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
     let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month === 2 ? .12 : month >= 11 ? .6 : .85}"/>`;
     if (month === 10) {
       [[44,140,16,'#b8432a'],[72,132,20,'#d79a2e'],[102,142,15,'#9c2f22']].forEach(([x, y, r, c]) => {
@@ -92,6 +92,12 @@ const ui = NLS.ui = {
       [[36,50],[52,66],[70,46],[90,58],[110,48],[42,88],[62,98],[84,80],[104,90],[118,72],[48,120],[74,116],[96,124],[112,110],[34,106],[58,76]].forEach(([x, y], i) => {
         h += `<ellipse cx="${x}" cy="${y}" rx="${i % 3 ? 1.6 : 2.4}" ry="${i % 3 ? 1.2 : 1.8}" fill="#fff" opacity="${i % 2 ? .6 : .9}" transform="rotate(-25 ${x} ${y})"/>`; });
       h += `<path d="M30 158 V122 q16 -8 34 -3 q22 -9 40 -2 q10 2 18 -1 V158Z" fill="#eef2f8" opacity=".95"/><path d="M28 40 h96 v5 q-48 5 -96 0Z" fill="#eef2f8" opacity=".9"/>`;
+    } else if (month === 3) {
+      // 雪解け：まだらに残る雪、芽のふくらんだ枝、つららから落ちるしずく、水たまり
+      h += `<g stroke="#4a3a2c" stroke-linecap="round" fill="none"><path d="M58 158 V108" stroke-width="4"/><path d="M58 128 l-16 -14 M58 118 l14 -16 M58 110 l-6 -14 M42 114 l-5 -8 M72 102 l6 -6" stroke-width="2"/></g>`;
+      [[42,114],[37,106],[72,102],[78,96],[52,96],[66,118]].forEach(([x, y]) => { h += `<circle cx="${x}" cy="${y}" r="1.8" fill="#9cb86a"/>`; });
+      h += `<path d="M30 158 V150 q10 -4 18 -1 q6 -6 16 -2 V158Z M86 158 V148 q14 -6 36 0 V158Z" fill="#eef2f8" opacity=".85"/><ellipse cx="76" cy="155" rx="12" ry="2.2" fill="#8fa3c8" opacity=".5"/>`;
+      [[48,8],[84,10],[110,6]].forEach(([x, l]) => { h += `<path d="M${x - 2} 42 L${x} ${42 + l} L${x + 2} 42Z" fill="#dfe8f3" opacity=".75"/><circle cx="${x}" cy="${48 + l}" r="1.1" fill="#cfe0f5" opacity=".9"/>`; });
     } else h += `<path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>`;
     $('#win').innerHTML = h;
   },
