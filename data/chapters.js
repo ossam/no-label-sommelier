@@ -15,7 +15,6 @@ NLS.CHAPTERS = [
       { date:5, n:5, pat:45, gap:[5,10] }
     ],
     storyDate: 6,   // 物語の日
-    pay: 1800,      // ボトルの注文に正解したときの売上
     hints: 2,       // 一晩に店長に聞ける回数
     revisitMax: 2   // まちがえた客が翌日また来る人数の上限
   },
@@ -31,7 +30,6 @@ NLS.CHAPTERS = [
       { date:16, n:5, pat:50, gap:[5,10] }
     ],
     storyDate: 28,
-    pay: 2400,
     hints: 2,
     revisitMax: 2   // 前の章の最後の夜にまちがえた客は、この章の最初の夜に来る
   },
@@ -47,7 +45,6 @@ NLS.CHAPTERS = [
       { date:21, n:6, pat:45, gap:[5,10] }
     ],
     storyDate: 25,
-    pay: 3000,
     hints: 2,
     revisitMax: 2
   },
@@ -63,7 +60,6 @@ NLS.CHAPTERS = [
       { date:11, n:6, pat:44, gap:[5,9] }
     ],
     storyDate: 19,  // 雪の土曜日（覆面の評論家）
-    pay: 3600,
     hints: 2,
     revisitMax: 2
   }

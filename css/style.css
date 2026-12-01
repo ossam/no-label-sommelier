@@ -58,3 +58,6 @@ button.out{opacity:.3;text-decoration:line-through}
 .dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(640px,100%);z-index:10;padding:22px max(5vw,16px) calc(14px + env(safe-area-inset-bottom));background:linear-gradient(rgba(14,12,10,0),var(--bg) 40%)}
 .ov .dock{z-index:30;width:min(588px,100%);padding-left:34px;padding-right:34px;background:linear-gradient(rgba(10,9,8,0),rgba(10,9,8,.95) 40%)}
 @media(prefers-reduced-motion:reduce){.fade,.ovc{animation:none}}
+/* 選択肢の右の値段 */
+button .price{float:right;margin-inline-start:10px;color:var(--gold);font-size:13px;white-space:nowrap}
+.ledger p{font-size:13px}
