@@ -1,11 +1,11 @@
 // BGM：場面ごとに曲を流す。ゲームの決まりごとは持たない
-// 曲を足すときは audio/ にファイルを置き、TRACKS の null を書き換えるだけ
+// 曲を変えるときは audio/ にファイルを置き、TRACKS を書き換えるだけ（null の場面は shop の曲で代用）
 (() => {
 const NLS = window.NLS;
 const TRACKS = {
   shop: 'audio/shop.mp3',   // 営業中（タイトル・営業日）
-  story: null,              // 物語の日（未着のあいだは shop で代用）
-  makanai: null,            // まかない（閉店後・季節が変わる画面。未着のあいだは shop で代用）
+  story: 'audio/story.mp3', // 物語の日
+  makanai: 'audio/shop.mp3', // まかない（閉店後・季節が変わる画面）。営業中と同じ曲なので切り替えずに流れ続ける
 };
 const KEY = 'nls-sound-v1', VOLUME = 0.45, FADE = 1.2;
 
