@@ -47,3 +47,12 @@
 ## 物語の日の客が二人のとき
 
 - `story.guest` を `['sister1', 'sister2']` のように配列にすると、真ん中の二席に座る。`story.glassX` でグラスの位置を決める（第3章）
+
+## 音楽（BGM）
+
+- 曲は `audio/` に置き、`js/sound.js` の `TRACKS` に書く。場面は3つ：`shop`（タイトル・営業日）、`story`（物語の日）、`makanai`（閉店後・季節が変わる画面）
+- まだ曲がない場面（`null`）は `shop` の曲で代用する。曲が届いたら `null` をファイル名に書き換えるだけ
+- 曲はループ再生。場面が変わるとフェードで切り替わり、戻ると続きから流れる
+- ブラウザは最初のタップまで音を出させないので、最初にどこかをタップしたときに鳴り始める
+- 店の絵の右上の♪ボタンでオン・オフ。設定は localStorage（キー `nls-sound-v1`）に保存する
+- Suno の曲は 96kbps に縮めて入れている（例：`ffmpeg -i 元.mp3 -map 0:a -c:a libmp3lame -b:a 96k -map_metadata -1 audio/shop.mp3`）
