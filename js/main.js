@@ -1,6 +1,8 @@
 // 流れをつなぐ：タイトル → プロローグ → 営業日 → 物語の日 → 章の終わり
 (() => {
 const NLS = window.NLS, E = NLS.engine, ui = NLS.ui, { $, esc, fmt } = ui;
+// BGM の場面（js/sound.js）。まだ届いていない曲は営業中の曲で代用される
+const bgm = name => NLS.sound && NLS.sound.play(name);
 let timer = null;
 
 const status = () => `<span>信用 ${E.S.trust > 0 ? '+' : ''}${E.S.trust}</span><span>売上 ${fmt(E.S.yen)}</span>`;
@@ -67,14 +69,14 @@ const tick = () => {
 const startDay = () => {
   clearInterval(timer);
   if (E.nextDay() === 'story') return storyDay();
-  drawShop(); drawHud(); drawGuests(); idle();
+  bgm('shop'); drawShop(); drawHud(); drawGuests(); idle();
   timer = setInterval(tick, 100);
 };
 
 const endDay = () => {
   clearInterval(timer);
   const r = E.endDay(), d = r.day, C = NLS.COMMON.dayEnd;
-  ui.clearGuests();
+  ui.clearGuests(); bgm('makanai');
   E.save('day');
   ui.view(`<div class="fade"><span class="tag">閉店後・まかないの時間</span><p class="rank">${E.ch.month}月${r.date}日、閉店</p>
  <p class="hint">笑って帰った客 ${d.ok}　首をかしげた客 ${d.ng}　待ちきれずに帰った客 ${d.lost}　今夜の売上 ${fmt(d.yen)}</p>
@@ -89,7 +91,7 @@ const storyDay = () => {
   // guest は一人なら名前、二人なら名前の配列（data/cast.js）
   const story = E.story().story, guest = [].concat(story.guest).map(k => NLS.CAST[k]);
   let pre = '', opts = null;
-  storyHud(); ui.drawStoryGuests(guest, -1); E.startStory();
+  bgm('story'); storyHud(); ui.drawStoryGuests(guest, -1); E.startStory();
   const view = html => { ui.view(`<div class="fade"><span class="tag">物語の日</span>${html}</div>`); window.scrollTo({ top: 0 }); };
   const go = () => {
     const s = E.storyStep(), p = pre ? `<p class="say dim">${esc(pre)}</p>` : ''; pre = '';
@@ -133,7 +135,7 @@ const finale = () => {
 // ── 章のあいだ：季節が変わり、店が少し育つ ──
 const interlude = r => {
   const T = NLS.COMMON.shop, fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k]);
-  E.save('chapter');
+  E.save('chapter'); bgm('makanai');
   drawShop(); ui.clearGuests(); ui.clearGlasses();
   ui.hud(`<span>${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
   const lines = [r.added ? fill(T.shelf, { t: r.trust, n: r.added }) : fill(T.none, { t: r.trust })];
@@ -150,7 +152,7 @@ const interlude = r => {
 // ── タイトルとプロローグ ──
 const title = () => {
   const t = NLS.COMMON.title, saved = E.loadSave();
-  clearInterval(timer); E.reset(); drawShop(); ui.clearGuests(); ui.clearGlasses(); ui.hud('');
+  clearInterval(timer); E.reset(); bgm('shop'); drawShop(); ui.clearGuests(); ui.clearGlasses(); ui.hud('');
   const jumps = NLS.CHAPTERS.filter(c => c.id > 1).map(c => `<button data-j="${c.id}">第${c.id}章から試す（試作用：前の章まで信用+${6 * (c.id - 1)}、2人まちがえた状態）</button>`).join('');
   ui.view(`<div class="fade"><div class="titlebox"><p class="who">${esc(t.kicker)}</p><h1>${esc(t.name)}</h1></div><p class="dim">${t.lead.map(esc).join('<br>')}</p>
  <div class="card"><h3>遊び方</h3><p>${esc(t.howto)}</p></div>
@@ -175,6 +177,7 @@ const resume = d => {
   if (point === 'chapter') return prologue(0);
   if (point === 'finale') return finale();
   // 閉店後から：次の日（最後の営業日のあとなら物語の日）へ
+  bgm('makanai');
   ui.hud(`<span>${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
   ui.view(`<div class="fade"><span class="tag">続きから</span><p class="say">${esc(NLS.COMMON.resume)}</p>${ui.mainButton('nx', E.isLastDay() ? '物語の日へ' : '次の日へ')}</div>`);
   $('#nx').onclick = startDay;
@@ -182,6 +185,7 @@ const resume = d => {
 const prologue = i => {
   const list = E.story().prologue || [], p = list[i];
   if (!p) return startDay();
+  bgm('shop');
   const head = i === 0 && E.ch.id > 1 ? `<span class="tag">第${E.ch.id}章　${esc(E.ch.title)}</span>` : '';
   ui.view(`<div class="fade">${head}${p.who ? `<p class="who">${esc(p.who)}</p>` : ''}<p class="say">${esc(p.say)}</p>${ui.mainButton('nx', p.btn)}</div>`);
   $('#nx').onclick = () => prologue(i + 1);
