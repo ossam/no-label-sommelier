@@ -23,7 +23,7 @@
 2. `data/chapters.js` に章の設定を1つ足す
 3. `index.html` の `<script>` に2行足す
 4. `node tools/check-data.js` で点検する（ID の重複、タグの書き間違い、誤答の数、タグごとの問題数）
-5. 新しい月の窓の絵が要るときは `js/ui.js` の `drawWindow` に足す（いまは9月、10月、11月）
+5. 新しい月の窓の絵が要るときは `js/ui.js` の `drawWindow` に足す（いまは9月、10月、11月、12月）
 
 ## 章をまたぐ仕組み
 
