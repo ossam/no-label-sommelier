@@ -54,10 +54,10 @@ const ui = NLS.ui = {
       for (let i = 0; i < 12; i++) { const x = 176 + i * 38; r += `<g opacity=".8"><rect x="${x - 1}" y="11" width="2" height="9" fill="#cfd6e6"/><path d="M${x - 8} 34 h16 l-3 -12 q-5 -4 -10 0z" fill="none" stroke="#cfd6e6" stroke-width="1.3"/></g>`; } }
     $('#rack').innerHTML = r;
   },
-  // 窓の外。月ごとに季節を描く（いまは9月、10月、11月）
+  // 窓の外。月ごとに季節を描く（いまは9月〜2月）
   drawWindow(month) {
-    const sky = { 1: '#141b2e', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
-    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month >= 11 ? .6 : .85}"/>`;
+    const sky = { 1: '#141b2e', 2: '#2a2f3d', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
+    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month === 2 ? .12 : month >= 11 ? .6 : .85}"/>`;
     if (month === 10) {
       [[44,140,16,'#b8432a'],[72,132,20,'#d79a2e'],[102,142,15,'#9c2f22']].forEach(([x, y, r, c]) => {
         h += `<rect x="${x - 2}" y="${y}" width="4" height="${158 - y}" fill="#3a2a1c"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 2.4}" fill="#fff" opacity=".12"/>`; });
@@ -86,8 +86,19 @@ const ui = NLS.ui = {
       h += `<path d="M30 158 V140 q18 -10 40 -4 q26 -8 52 4 V158Z" fill="#eef2f8" opacity=".92"/>`;
       [[36,9],[48,14],[60,7],[76,12],[92,16],[106,8],[116,11]].forEach(([x, l]) => {
         h += `<path d="M${x - 2.5} 42 L${x} ${42 + l} L${x + 2.5} 42Z" fill="#dfe8f3" opacity=".85"/>`; });
+    } else if (month === 2) {
+      // 大雪：横なぐりの大粒の雪、窓の半分まで積もった雪、雪に埋もれた街灯
+      h += `<rect x="96" y="96" width="2.5" height="50" fill="#2a2a30"/><circle cx="97" cy="94" r="4" fill="#ffe2a6" opacity=".8"/><circle cx="97" cy="94" r="14" fill="#ffe2a6" opacity=".12"/>`;
+      [[36,50],[52,66],[70,46],[90,58],[110,48],[42,88],[62,98],[84,80],[104,90],[118,72],[48,120],[74,116],[96,124],[112,110],[34,106],[58,76]].forEach(([x, y], i) => {
+        h += `<ellipse cx="${x}" cy="${y}" rx="${i % 3 ? 1.6 : 2.4}" ry="${i % 3 ? 1.2 : 1.8}" fill="#fff" opacity="${i % 2 ? .6 : .9}" transform="rotate(-25 ${x} ${y})"/>`; });
+      h += `<path d="M30 158 V122 q16 -8 34 -3 q22 -9 40 -2 q10 2 18 -1 V158Z" fill="#eef2f8" opacity=".95"/><path d="M28 40 h96 v5 q-48 5 -96 0Z" fill="#eef2f8" opacity=".9"/>`;
     } else h += `<path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>`;
     $('#win').innerHTML = h;
+  },
+  // 停電：店を暗くして、カウンターにろうそくを三本（物語の日の step に dark:true / false）
+  dark(on) {
+    $('#dark').innerHTML = on ? `<rect width="640" height="400" fill="#050307" opacity=".86" mask="url(#dkMask)"/><ellipse cx="320" cy="245" rx="190" ry="150" fill="url(#candleGlow)"/>`
+      + [292, 320, 348].map((x, i) => `<rect x="${x - 3}" y="${238 - i % 2 * 6}" width="6" height="${14 + i % 2 * 6}" rx="1" fill="#efe6d2"/><path d="M${x} ${227 - i % 2 * 6} q-3.2 6 0 9 q3.2 -3 0 -9z" fill="#ffd27a"/><circle cx="${x}" cy="${233 - i % 2 * 6}" r="7" fill="#ffcf8a" opacity=".25"/>`).join('') : '';
   },
   hud(html) { hud.innerHTML = html; },
   view(html) { box.innerHTML = html; },

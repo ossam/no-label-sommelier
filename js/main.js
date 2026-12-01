@@ -9,7 +9,7 @@ const status = () => `<span>信用 ${E.S.trust > 0 ? '+' : ''}${E.S.trust}</span
 const drawHud = () => ui.hud(`<span>${E.ch.month}月${E.date()}日　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
 const storyHud = () => ui.hud(`<span>${E.ch.month}月${E.ch.storyDate}日　物語の日</span>${status()}`);
 const patience = g => E.patience(g);
-const drawShop = () => { ui.drawStaff(!!(E.D && E.D.cfg.alone)); ui.drawShelf(E.S.shop); ui.drawWindow(E.ch.month); };
+const drawShop = () => { ui.dark(false); ui.drawStaff(!!(E.D && E.D.cfg.alone)); ui.drawShelf(E.S.shop); ui.drawWindow(E.ch.month); };
 const drawGuests = () => ui.drawGuests(E.D, patience, selectSeat);
 
 // ── 営業日 ──
@@ -100,7 +100,7 @@ const storyDay = () => {
   // guest は一人なら名前、二人なら名前の配列（data/cast.js）
   const story = E.story().story, guest = [].concat(story.guest).map(k => NLS.CAST[k]);
   let pre = '', opts = null;
-  bgm('story'); storyHud(); ui.drawStaff(!!story.alone); ui.drawStoryGuests(guest, -1); E.startStory();
+  bgm('story'); storyHud(); ui.dark(false); ui.drawStaff(!!story.alone); ui.drawStoryGuests(guest, -1); E.startStory();
   const view = html => { ui.view(`<div class="fade"><span class="tag">物語の日</span>${html}</div>`); window.scrollTo({ top: 0 }); };
   const go = () => {
     const s = E.storyStep(), p = pre ? `<p class="say dim">${esc(pre)}</p>` : ''; pre = '';
@@ -109,6 +109,7 @@ const storyDay = () => {
       view(`${p}<p class="who">${esc(q.who)}</p><p class="say">${esc(q.say)}</p>${ui.buttons(opts, 'c')}`);
     } else {
       opts = null;
+      if (s.dark != null) ui.dark(s.dark);   // 停電（第6章）
       if (s.glasses) ui.storyGlasses(s.glasses, story.glassX);
       view(`${p}${s.label ? `<p class="who">${esc(s.label)}</p>` : ''}<p class="say">${esc(s.say)}</p>${ui.buttons(s.ch.map(c => c.t), 'c')}`);
     }
