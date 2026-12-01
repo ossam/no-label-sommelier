@@ -168,6 +168,21 @@ NLS.CHAPTERS = [
     storyDate: 17,  // 一夜目：夕立のあとの土曜日（塩沢夫妻の金婚式）。二夜目は24日（千曲川の造り手）＝data/story/ch11.js の date
     hints: 2,
     revisitMax: 2
+  },
+  {
+    id: 12,
+    title: 'ワインの外へ',
+    season: 'summer',
+    seasonLabel: '晩夏',
+    month: 8,
+    days: [
+      { date:9,  n:7, pat:40, gap:[4,8] },
+      { date:10, n:7, pat:39, gap:[4,8], heroine:true },
+      { date:11, n:7, pat:39, gap:[4,8] }
+    ],
+    storyDate: 14,  // 花火の土曜日（佐久の蔵元・大沢さん）
+    hints: 2,
+    revisitMax: 2
   }
 ];
 
