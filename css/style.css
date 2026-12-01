@@ -1,0 +1,53 @@
+/* VOICE: 夜のワインバーの格式を、黒と金で。ゆっくり、あたたかく、ちょっと笑える
+   IDEA: 横から見たカウンター。客が座り、頭上に注文の吹き出しが出る
+   PICTURE: バックバー、店長、主人公、5つのスツールに座る客
+   COLOUR and TYPE: 温かみのある黒、金の罫線、ワインの赤、ランプの琥珀。しっぽり明朝B1＋禅角ゴシック
+   LAYOUT: 上に店の絵、下に台詞と選択肢。スマホ縦一列 */
+:root{color-scheme:dark;--bg:#0e0c0a;--panel:#191512;--ink:#f3ece0;--mute:#a99f8f;--wine:#c4364c;--gold:#c9a45c;--gold2:#e4cb93;--ok:#86c49b;--line:#3a3127}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.scene{position:relative;aspect-ratio:16/10;max-height:46vh;width:100%;overflow:hidden;border-bottom:3px double var(--gold)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.hud span{background:rgba(14,12,10,.82);border:1px solid var(--gold);color:var(--gold2);padding:2px 10px;border-radius:99px;white-space:nowrap}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#1c1a17;color:var(--gold2);border:1px solid var(--gold);border-radius:12px;padding:3px 10px 5px;font-size:13px;font-weight:700;min-height:0;cursor:pointer;line-height:1.3;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);font-family:"Shippori Mincho B1",serif;letter-spacing:.1em}
+.bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#1c1a17;border-bottom:0}
+.bub i{display:block;height:4px;border-radius:2px;background:#4a453c;margin-top:3px;overflow:hidden}.bub i b{display:block;height:100%}
+.bub.sel{outline:3px solid var(--gold)}
+.box{flex:1;padding:18px max(5vw,16px) 36px}
+.who{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;font-weight:800;color:var(--wine);font-size:14px;margin:0 0 2px}
+.say{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;font-size:18px;line-height:1.85;margin:0 0 14px;white-space:pre-line}
+.dim{color:var(--mute)}
+.hint{color:var(--mute);font-size:15px;margin:4px 0 14px}
+h1{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;font-weight:800;font-size:clamp(38px,11vw,56px);line-height:1.1;margin:10px 0 14px;letter-spacing:.08em;padding:14px 0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);text-align:center}
+.titlebox{text-align:center}.titlebox .who{color:var(--gold);letter-spacing:.3em}
+.opts{display:grid;gap:8px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px;min-height:48px;text-align:start;cursor:pointer;transition:border-color .15s,background .15s}
+button:hover{border-color:var(--gold);background:#221c17}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.main{background:linear-gradient(#d8b670,#b08d3e);border-color:#e4cb93;color:#16120e;font-weight:700;text-align:center;font-family:"Shippori Mincho B1",serif;letter-spacing:.12em}
+button.main:hover{background:linear-gradient(#e2c27e,#bc9846)}
+button.ask{border-color:var(--gold);color:var(--gold);text-align:center;font-size:14px;min-height:40px}
+button.out{opacity:.3;text-decoration:line-through}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.memo{border-left:3px solid var(--gold);background:#221d18;border-radius:0 10px 10px 0;padding:10px 14px;font-size:14px;color:var(--mute);margin:12px 0}
+.memo b{color:var(--ink);display:block;margin-bottom:2px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--panel);margin:0 0 10px}
+.card h3{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;margin:0 0 2px;font-size:16px}
+.card p{margin:0;color:var(--mute);font-size:14px}
+.rank{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;font-size:24px;font-weight:800;color:var(--wine);margin:0 0 4px;letter-spacing:.06em}
+.rank.ok{color:var(--ok)}
+.tag{display:inline-block;font-size:12px;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:0 10px;margin-bottom:8px}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.fade{animation:in .3s ease both}
+@keyframes in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(16px,4vh) 14px 24px}
+.ov[hidden]{display:none}
+.ovc{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--gold);outline:4px double var(--gold2);outline-offset:-10px;border-radius:10px;padding:0 0 18px;overflow:hidden;animation:pop .28s ease both}
+.ovc .pic{background:radial-gradient(ellipse at 50% 0,#4a3a28,#1e1813 70%);height:170px;position:relative;border-bottom:1px solid var(--gold2)}
+.ovc .pic svg{position:absolute;inset:0;width:100%;height:100%}
+.ovc .in{padding:16px 20px 0}
+.paused{position:absolute;top:14px;left:16px;font-size:12px;color:#16120e;border:1px solid var(--gold2);border-radius:99px;padding:1px 10px;background:var(--gold)}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fade,.ovc{animation:none}}

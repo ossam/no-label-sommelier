@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>無免許ソムリエ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Cormorant+Garamond:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241d17"/><stop offset="1" stop-color="#14100d"/></linearGradient>
+        <radialGradient id="lamp" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".28"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient>
+        <g id="btl"><rect x="-6" y="-38" width="12" height="38" rx="4"/><rect x="-2.5" y="-52" width="5" height="16" rx="2"/><rect x="-5" y="-24" width="10" height="9" fill="#e9e2d0" opacity=".7"/></g>
+      </defs>
+      <rect width="640" height="400" fill="url(#wall)"/>
+      <!-- 窓：季節で変わる（ui.drawWindow） -->
+      <g id="win"></g>
+      <g id="shelf"></g><g id="rack"></g>
+      <ellipse cx="220" cy="80" rx="200" ry="150" fill="url(#lamp)"/><ellipse cx="470" cy="80" rx="200" ry="150" fill="url(#lamp)"/>
+      <!-- 店長と主人公（カウンターの内側） -->
+      <g id="staff"></g>
+      <!-- カウンター -->
+      <rect x="0" y="252" width="640" height="16" fill="#4a2e1c"/><rect x="0" y="252" width="640" height="2" fill="#c9a45c"/>
+      <rect x="0" y="268" width="640" height="132" fill="#2a1a11"/><rect x="0" y="300" width="640" height="1.5" fill="#c9a45c" opacity=".45"/>
+      <g id="glasses"></g>
+      <g id="guests"></g>
+    </svg>
+    <div class="hud" id="hud"></div>
+    <div id="bubs"></div>
+  </div>
+  <div class="box" id="box"></div>
+</div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true"></div>
+<!-- データ（問題・台詞・設定）。章を足すときは data/ にファイルを足して、ここに1行ずつ書く -->
+<script src="data/tags.js"></script>
+<script src="data/cast.js"></script>
+<script src="data/chapters.js"></script>
+<script src="data/story/common.js"></script>
+<script src="data/story/ch01.js"></script>
+<script src="data/questions/ch01.js"></script>
+<script src="data/story/ch02.js"></script>
+<script src="data/questions/ch02.js"></script>
+<!-- 仕組み -->
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

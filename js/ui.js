@@ -1,0 +1,114 @@
+// 絵と画面の部品。ゲームの決まりごとは持たない
+(() => {
+const NLS = window.NLS;
+const $ = s => document.querySelector(s);
+const box = $('#box'), hud = $('#hud'), bubs = $('#bubs'), ov = $('#ov');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const fmt = n => '¥' + Math.round(n).toLocaleString('ja-JP');
+const SEATX = [110, 215, 320, 425, 530];
+// グラスの色（答えの文字から決める。問題に glass があればそちら）
+const wcol = q => q.glass || (/ロゼ/.test(q.answer) ? '#e79aa4' : /赤/.test(q.answer) ? '#8e1b2e' : '#e6cf7d');
+
+// ── 人物の絵 ──
+const person = (x, y, o) => { const { skin='#e8c4a0', hair='#2a1f1a', body='#5a6b8c', hairStyle=0, glasses=false, face=0, scale=1, pearl=false } = o;
+ const s = scale, mouth = face===1 ? `<path d="M${x-6} ${y-36*s} q6 6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>` : face===-1 ? `<path d="M${x-6} ${y-32*s} q6 -6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>` : `<line x1="${x-5}" y1="${y-34*s}" x2="${x+5}" y2="${y-34*s}" stroke="#3a2a22" stroke-width="2"/>`;
+ const hairs = [`<path d="M${x-22*s} ${y-50*s} q22 -30 44 0 v-6 q-22 -22 -44 0z" fill="${hair}"/>`,
+  `<path d="M${x-24*s} ${y-30*s} q-2 -44 24 -44 q26 0 24 44 l-6 0 q0 -30 -18 -30 q-18 0 -18 30z" fill="${hair}"/>`,
+  `<path d="M${x-22*s} ${y-52*s} q22 -24 44 0 q-10 -6 -22 -4 q-12 -2 -22 4z" fill="${hair}"/>`][hairStyle];
+ return `<g><path d="M${x-30*s} ${y+40*s} q0 -42 30 -46 q30 4 30 46z" fill="${body}"/>
+ ${pearl ? `<path d="M${x-13*s} ${y-8*s} q${13*s} ${12*s} ${26*s} 0" stroke="#f3ece0" stroke-width="3" stroke-dasharray="1 3" stroke-linecap="round" fill="none"/>` : ''}
+ <circle cx="${x}" cy="${y-40*s}" r="${22*s}" fill="${skin}"/>${hairs}
+ <circle cx="${x-8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/><circle cx="${x+8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/>
+ ${glasses ? `<g fill="none" stroke="#c9c9c9" stroke-width="1.6"><circle cx="${x-8*s}" cy="${y-43*s}" r="6"/><circle cx="${x+8*s}" cy="${y-43*s}" r="6"/><line x1="${x-2}" y1="${y-43*s}" x2="${x+2}" y2="${y-43*s}"/></g>` : ''}${mouth}</g>`; };
+
+const look = g => ({ body:['#5a6b8c','#8c5a6b','#6b8c5a','#8c7a5a','#5a8c8a','#7a5a8c'][g.c%6], hair:['#2a1f1a','#6b4a2a','#1a1a1a','#a07a4a'][g.c%4], hairStyle:g.c%3 });
+const stool = x => `<rect x="${x-20}" y="330" width="40" height="8" rx="3" fill="#6b4a2c"/><rect x="${x-3}" y="338" width="6" height="62" fill="#c9a45c" opacity=".6"/>`;
+const barColor = left => left > .5 ? '#5fbf8a' : left > .25 ? '#d8b46a' : '#c22d43';
+
+const ui = NLS.ui = {
+  $, esc, fmt, person, look, SEATX, box, ov,
+
+  drawStaff() {
+    const C = NLS.CAST;
+    $('#staff').innerHTML = person(470, 228, C.master) + `<rect x="452" y="232" width="36" height="20" fill="#f2efe6"/>` +
+      person(200, 232, C.hero) + `<rect x="186" y="236" width="28" height="18" fill="#26314d"/>`;
+  },
+  // バックバー。shop = { shelf: 段ごとのボトル数, rack: 吊るしたグラス, gold: 金色ラベルの一本 }
+  drawShelf(shop = { shelf: 8 }) {
+    const n = shop.shelf, cols = ['#3b0d16','#5c1420','#1f3a22','#6b1a2a','#2a2a12','#7a2b14','#1a1f3d','#d8cf8e','#e6cf7d','#c9b26a']; let h = '';
+    const bx = i => 170 + i * (430 / (n - 1));
+    [96, 172].forEach((y, ri) => { h += `<rect x="150" y="${y}" width="470" height="5" fill="#3a2a1c"/><rect x="150" y="${y}" width="470" height="1.2" fill="#c9a45c"/>`;
+      for (let i = 0; i < n; i++) {
+        const gold = shop.gold && ri === 0 && i === n - 1;
+        h += `<use href="#btl" x="${bx(i)}" y="${y}" fill="${gold ? '#1a1410' : cols[(i + ri * 3) % (n > 8 ? cols.length : 8)]}"/>`;
+        if (gold) h += `<rect x="${bx(i) - 5}" y="${y - 24}" width="10" height="9" fill="#e4cb93"/><rect x="${bx(i) - 6}" y="${y - 38}" width="12" height="38" rx="4" fill="none" stroke="#c9a45c"/>`;
+      } });
+    $('#shelf').innerHTML = h;
+    let r = '';
+    if (shop.rack) { r = `<rect x="160" y="8" width="450" height="3" fill="#c9a45c" opacity=".7"/>`;
+      for (let i = 0; i < 12; i++) { const x = 176 + i * 38; r += `<g opacity=".8"><rect x="${x - 1}" y="11" width="2" height="9" fill="#cfd6e6"/><path d="M${x - 8} 34 h16 l-3 -12 q-5 -4 -10 0z" fill="none" stroke="#cfd6e6" stroke-width="1.3"/></g>`; } }
+    $('#rack').innerHTML = r;
+  },
+  // 窓の外。月ごとに季節を描く（いまは9月と10月）
+  drawWindow(month) {
+    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${month === 10 ? '#232c50' : '#2b3557'}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity=".85"/>`;
+    if (month === 10) {
+      [[44,140,16,'#b8432a'],[72,132,20,'#d79a2e'],[102,142,15,'#9c2f22']].forEach(([x, y, r, c]) => {
+        h += `<rect x="${x - 2}" y="${y}" width="4" height="${158 - y}" fill="#3a2a1c"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 2.4}" fill="#fff" opacity=".12"/>`; });
+      [[40,96],[60,110],[88,100],[110,118],[52,82]].forEach(([x, y], i) => {
+        h += `<ellipse cx="${x}" cy="${y}" rx="3" ry="1.6" fill="${i % 2 ? '#d79a2e' : '#b8432a'}" transform="rotate(${i * 40} ${x} ${y})"/>`; });
+    } else h += `<path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>`;
+    $('#win').innerHTML = h;
+  },
+  hud(html) { hud.innerHTML = html; },
+  view(html) { box.innerHTML = html; },
+  clearGuests() { $('#guests').innerHTML = ''; bubs.innerHTML = ''; },
+
+  // 営業日のカウンター。onSelect(席) は吹き出しをタップしたとき
+  drawGuests(D, patience, onSelect) {
+    if (!D) return ui.clearGuests();
+    let h = '', b = '';
+    D.seats.forEach((g, i) => { if (!g) return; const x = SEATX[i];
+      h += stool(x) + person(x, 300, { ...look(g), face: g.face || 0 });
+      if (!g.served) { const left = patience(g);
+        b += `<button class="bub ${D.sel===i?'sel':''}" data-s="${i}" style="left:${x/640*100}%;top:${(300-74)/400*100}%">${g.ret ? 'また' : '注文'}<i><b style="width:${(left*100).toFixed(0)}%;background:${barColor(left)}"></b></i></button>`; } });
+    $('#guests').innerHTML = h; bubs.innerHTML = b;
+    bubs.querySelectorAll('[data-s]').forEach(e => e.onclick = () => onSelect(+e.dataset.s));
+  },
+  updBars(D, patience) {
+    bubs.querySelectorAll('[data-s]').forEach(e => { const g = D.seats[+e.dataset.s]; if (!g) return;
+      const left = patience(g), i = e.querySelector('b'); i.style.width = (left*100).toFixed(0) + '%'; i.style.background = barColor(left); });
+  },
+  // 物語の日：一人の客だけを真ん中の席に
+  drawSoloGuest(lookObj, face) { $('#guests').innerHTML = stool(320) + person(320, 300, { ...lookObj, face }); bubs.innerHTML = ''; },
+
+  addGlass(i, color) {
+    $('#glasses').innerHTML += `<path d="M${SEATX[i]-8} 238 h16 l-3 12 q-5 4 -10 0z" fill="${color}" stroke="#b9b2a6" stroke-width="1.2"/><rect x="${SEATX[i]-1}" y="250" width="2" height="4" fill="#cfd6e6"/>`;
+  },
+  clearGlasses() { $('#glasses').innerHTML = ''; },
+  // 物語の日：真ん中の客の両脇にグラスを並べる（ブラインドテイスティングなど）
+  storyGlasses(colors) {
+    const xs = colors.length === 1 ? [372] : [252, 372];
+    $('#glasses').innerHTML = colors.map((c, i) => `<path d="M${xs[i]} 238 h16 l-3 12 q-5 4 -10 0z" fill="${c}" stroke="#b9b2a6" stroke-width="1.2"/><rect x="${xs[i] + 7}" y="250" width="2" height="4" fill="#cfd6e6"/>`).join('');
+  },
+  glassColor(q, ok) { return ok ? wcol(q) : '#9a9088'; },
+
+  // 全画面ポップアップ。中に id="ovx" のボタンがあれば、押すと閉じて onClose
+  openOv(html, onClose) {
+    ov.innerHTML = `<div class="ovc">${html}</div>`; ov.hidden = false; ov.scrollTop = 0;
+    const x = ov.querySelector('#ovx');
+    if (x) { x.onclick = () => { ov.hidden = true; ov.innerHTML = ''; onClose && onClose(); }; x.focus(); }
+  },
+  // ポップアップ上部の顔のアップ。inner=人物と一緒に拡大する飾り、after=カウンターの上に置くもの
+  closeup(lookObj, face, { inner = '', after = '', label = '時間は止まっています' } = {}) {
+    return `<div class="pic"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice"><g transform="translate(200 170) scale(1.4) translate(-200 -170)">${person(200, 168, { ...lookObj, face })}${inner}</g><rect x="0" y="146" width="400" height="24" fill="#4a2e1c"/><rect x="0" y="146" width="400" height="2" fill="#c9a45c"/>${after}</svg><span class="paused">${label}</span></div>`;
+  },
+  // 顔のアップの横に置くグラス
+  closeupGlass(color) {
+    return `<path d="M262 120 h22 l-4 18 q-7 5 -14 0z" fill="${color}" stroke="#b9b2a6" stroke-width="1.5"/><rect x="272" y="138" width="2" height="8" fill="#b9b2a6"/>`;
+  },
+  memo(m, head) { return `<div class="memo"><b>${head ?? esc(m.title)}</b>${esc(m.body)}</div>`; },
+  buttons(list, attr) { return `<div class="opts">${list.map((t, i) => `<button data-${attr}="${i}">${esc(t)}</button>`).join('')}</div>`; },
+  mainButton(id, label) { return `<div class="opts"><button class="main" id="${id}">${esc(label)}</button></div>`; }
+};
+})();

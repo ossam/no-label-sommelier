@@ -1,0 +1,24 @@
+// 教本の分野タグ（仮）
+// 日本ソムリエ協会教本の実際の章立てに合わせて、あとで名前と粒度を差し替える前提。
+// 問題データの tags には、ここにあるキーだけを書く（tools/check-data.js で確認できる）。
+window.NLS = window.NLS || {};
+NLS.TAGS = {
+  'basics.style':      'ワインの基礎：タイプ（赤・白・ロゼ、泡、甘口と辛口）',
+  'basics.making':     'ワインの基礎：ぶどうと醸造の入口',
+  'basics.label':      'ワインの基礎：ラベルの読み方（品種名と産地名）',
+  'grape.white':       'ぶどう品種：白ぶどう',
+  'grape.red':         'ぶどう品種：黒ぶどう',
+  'pairing':           'ワインと料理',
+  'service':           'サービス（温度、保管など）',
+  'france.bordeaux':   'フランス：ボルドー',
+  'france.bourgogne':  'フランス：ブルゴーニュ',
+  'france.beaujolais': 'フランス：ボージョレ',
+  'france.champagne':  'フランス：シャンパーニュ',
+  'italy':             'イタリア',
+  'spain':             'スペイン',
+  'portugal':          'ポルトガル',
+  'chile':             'チリ',
+  'usa':               'アメリカ',
+  'newzealand':        'ニュージーランド',
+  'japan':             '日本'
+};

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>無免許ソムリエ 試作</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Cormorant+Garamond:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 夜のワインバーの格式を、黒と金で。ゆっくり、あたたかく、ちょっと笑える
+   IDEA: 横から見たカウンター。客が座り、頭上に注文の吹き出しが出る
+   PICTURE: バックバー、店長、主人公、5つのスツールに座る客
+   COLOUR and TYPE: 温かみのある黒、金の罫線、ワインの赤、ランプの琥珀。しっぽり明朝B1＋禅角ゴシック
+   LAYOUT: 上に店の絵、下に台詞と選択肢。スマホ縦一列 */
+:root{color-scheme:dark;--bg:#0e0c0a;--panel:#191512;--ink:#f3ece0;--mute:#a99f8f;--wine:#c4364c;--gold:#c9a45c;--gold2:#e4cb93;--ok:#86c49b;--line:#3a3127}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.scene{position:relative;aspect-ratio:16/10;max-height:46vh;width:100%;overflow:hidden;border-bottom:3px double var(--gold)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.hud span{background:rgba(14,12,10,.82);border:1px solid var(--gold);color:var(--gold2);padding:2px 10px;border-radius:99px;white-space:nowrap}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#1c1a17;color:var(--gold2);border:1px solid var(--gold);border-radius:12px;padding:3px 10px 5px;font-size:13px;font-weight:700;min-height:0;cursor:pointer;line-height:1.3;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);font-family:"Shippori Mincho B1",serif;letter-spacing:.1em}
+.bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#1c1a17;border-bottom:0}
+.bub i{display:block;height:4px;border-radius:2px;background:#4a453c;margin-top:3px;overflow:hidden}.bub i b{display:block;height:100%}
+.bub.sel{outline:3px solid var(--gold)}
+.box{flex:1;padding:18px max(5vw,16px) 36px}
+.who{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;font-weight:800;color:var(--wine);font-size:14px;margin:0 0 2px}
+.say{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;font-size:18px;line-height:1.85;margin:0 0 14px;white-space:pre-line}
+.dim{color:var(--mute)}
+.hint{color:var(--mute);font-size:15px;margin:4px 0 14px}
+h1{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;font-weight:800;font-size:clamp(38px,11vw,56px);line-height:1.1;margin:10px 0 14px;letter-spacing:.08em;padding:14px 0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);text-align:center}
+.titlebox{text-align:center}.titlebox .who{color:var(--gold);letter-spacing:.3em}
+.opts{display:grid;gap:8px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px;min-height:48px;text-align:start;cursor:pointer;transition:border-color .15s,background .15s}
+button:hover{border-color:var(--gold);background:#221c17}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.main{background:linear-gradient(#d8b670,#b08d3e);border-color:#e4cb93;color:#16120e;font-weight:700;text-align:center;font-family:"Shippori Mincho B1",serif;letter-spacing:.12em}
+button.main:hover{background:linear-gradient(#e2c27e,#bc9846)}
+button.ask{border-color:var(--gold);color:var(--gold);text-align:center;font-size:14px;min-height:40px}
+button.out{opacity:.3;text-decoration:line-through}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.memo{border-left:3px solid var(--gold);background:#221d18;border-radius:0 10px 10px 0;padding:10px 14px;font-size:14px;color:var(--mute);margin:12px 0}
+.memo b{color:var(--ink);display:block;margin-bottom:2px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--panel);margin:0 0 10px}
+.card h3{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;margin:0 0 2px;font-size:16px}
+.card p{margin:0;color:var(--mute);font-size:14px}
+.rank{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;font-size:24px;font-weight:800;color:var(--wine);margin:0 0 4px;letter-spacing:.06em}
+.rank.ok{color:var(--ok)}
+.tag{display:inline-block;font-size:12px;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:0 10px;margin-bottom:8px}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.fade{animation:in .3s ease both}
+@keyframes in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(16px,4vh) 14px 24px}
+.ov[hidden]{display:none}
+.ovc{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--gold);outline:4px double var(--gold2);outline-offset:-10px;border-radius:10px;padding:0 0 18px;overflow:hidden;animation:pop .28s ease both}
+.ovc .pic{background:radial-gradient(ellipse at 50% 0,#4a3a28,#1e1813 70%);height:170px;position:relative;border-bottom:1px solid var(--gold2)}
+.ovc .pic svg{position:absolute;inset:0;width:100%;height:100%}
+.ovc .in{padding:16px 20px 0}
+.paused{position:absolute;top:14px;left:16px;font-size:12px;color:#16120e;border:1px solid var(--gold2);border-radius:99px;padding:1px 10px;background:var(--gold)}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fade,.ovc{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241d17"/><stop offset="1" stop-color="#14100d"/></linearGradient>
+        <radialGradient id="lamp" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".28"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient>
+        <g id="btl"><rect x="-6" y="-38" width="12" height="38" rx="4"/><rect x="-2.5" y="-52" width="5" height="16" rx="2"/><rect x="-5" y="-24" width="10" height="9" fill="#e9e2d0" opacity=".7"/></g>
+      </defs>
+      <rect width="640" height="400" fill="url(#wall)"/>
+      <!-- 窓：秋の夜 -->
+      <rect x="28" y="40" width="96" height="120" rx="2" fill="#2b3557" stroke="#b08d3e" stroke-width="3"/>
+      <circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity=".85"/>
+      <path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>
+      <g id="shelf"></g>
+      <ellipse cx="220" cy="80" rx="200" ry="150" fill="url(#lamp)"/><ellipse cx="470" cy="80" rx="200" ry="150" fill="url(#lamp)"/>
+      <!-- 店長と主人公（カウンターの内側） -->
+      <g id="staff"></g>
+      <!-- カウンター -->
+      <rect x="0" y="252" width="640" height="16" fill="#4a2e1c"/><rect x="0" y="252" width="640" height="2" fill="#c9a45c"/>
+      <rect x="0" y="268" width="640" height="132" fill="#2a1a11"/><rect x="0" y="300" width="640" height="1.5" fill="#c9a45c" opacity=".45"/>
+      <g id="glasses"></g>
+      <g id="guests"></g>
+    </svg>
+    <div class="hud" id="hud"></div>
+    <div id="bubs"></div>
+  </div>
+  <div class="box" id="box"></div>
+</div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const box=$('#box'),hud=$('#hud'),bubs=$('#bubs'),ov=$('#ov');
+const openOv=(html,onClose)=>{ov.innerHTML=`<div class="ovc">${html}</div>`;ov.hidden=false;ov.scrollTop=0;
+ const x=ov.querySelector('#ovx');if(x){x.onclick=()=>{ov.hidden=true;ov.innerHTML='';onClose&&onClose()};x.focus()}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const SEATX=[110,215,320,425,530];
+const wcol=a=>/ロゼ/.test(a)?'#e79aa4':/赤/.test(a)?'#8e1b2e':'#e6cf7d';
+
+// ── 人物の絵 ──
+const person=(x,y,o)=>{const {skin='#e8c4a0',hair='#2a1f1a',body='#5a6b8c',hairStyle=0,glasses=false,face=0,scale=1}=o;
+ const s=scale,mouth=face===1?`<path d="M${x-6} ${y-36*s} q6 6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>`:face===-1?`<path d="M${x-6} ${y-32*s} q6 -6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>`:`<line x1="${x-5}" y1="${y-34*s}" x2="${x+5}" y2="${y-34*s}" stroke="#3a2a22" stroke-width="2"/>`;
+ const hairs=[`<path d="M${x-22*s} ${y-50*s} q22 -30 44 0 v-6 q-22 -22 -44 0z" fill="${hair}"/>`,
+  `<path d="M${x-24*s} ${y-30*s} q-2 -44 24 -44 q26 0 24 44 l-6 0 q0 -30 -18 -30 q-18 0 -18 30z" fill="${hair}"/>`,
+  `<path d="M${x-22*s} ${y-52*s} q22 -24 44 0 q-10 -6 -22 -4 q-12 -2 -22 4z" fill="${hair}"/>`][hairStyle];
+ return `<g><path d="M${x-30*s} ${y+40*s} q0 -42 30 -46 q30 4 30 46z" fill="${body}"/>
+ <circle cx="${x}" cy="${y-40*s}" r="${22*s}" fill="${skin}"/>${hairs}
+ <circle cx="${x-8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/><circle cx="${x+8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/>
+ ${glasses?`<g fill="none" stroke="#c9c9c9" stroke-width="1.6"><circle cx="${x-8*s}" cy="${y-43*s}" r="6"/><circle cx="${x+8*s}" cy="${y-43*s}" r="6"/><line x1="${x-2}" y1="${y-43*s}" x2="${x+2}" y2="${y-43*s}"/></g>`:''}${mouth}</g>`};
+const drawStaff=()=>{
+ $('#staff').innerHTML=person(470,228,{hair:'#e6e6e6',hairStyle:2,glasses:true,body:'#3a3430',skin:'#e0b896'})+
+  `<rect x="452" y="232" width="36" height="20" fill="#f2efe6"/>`+
+  person(200,232,{hair:'#3a2a1a',body:'#f2efe6',skin:'#e8c4a0'})+`<rect x="186" y="236" width="28" height="18" fill="#26314d"/>`;
+};
+const drawShelf=(n=8)=>{const cols=['#3b0d16','#5c1420','#1f3a22','#6b1a2a','#2a2a12','#7a2b14','#1a1f3d','#d8cf8e'];let h='';
+ [96,172].forEach((y,ri)=>{h+=`<rect x="150" y="${y}" width="470" height="5" fill="#3a2a1c"/><rect x="150" y="${y}" width="470" height="1.2" fill="#c9a45c"/>`;
+  for(let i=0;i<n;i++)h+=`<use href="#btl" x="${170+i*(430/(n-1))}" y="${y}" fill="${cols[(i+ri*3)%8]}"/>`});
+ $('#shelf').innerHTML=h};
+
+// ── 秋：はじめの一杯（レベル1の注文） ──
+// t:'w' はボトルを出す注文、t:'s' は主人公が答える質問
+const L1=[
+ {t:'w',who:'大学生のカップル',say:'お刺身の盛り合わせを食べてきたんです。合うワインってありますか？',a:'甲州（山梨・白）',w:['カベルネ・ソーヴィニヨン（チリ・赤）','ポート（ポルトガル・甘口の赤）','バローロ（イタリア・重い赤）'],
+  ok:'彼女がひと口飲んで目を丸くした。「お刺身のあとに、すっと入ってくる」\n彼氏はちょっと得意げに、自分が選んだような顔をしている。',ng:'「なんか……生臭くなった？」\n二人は顔を見合わせて、水を頼んだ。',m:['魚には白','魚介には白ワインが合わせやすい。重い赤の渋みは、魚の生臭さを強めてしまうことがある。日本の甲州は和食に寄り添う白。']},
+ {t:'s',who:'観光客の女性',say:'シャブリって、ぶどうの名前ですよね？　シャブリってぶどうのワイン、ください',a:'シャブリは地名です。ぶどうはシャルドネです',w:['はい、シャブリというぶどうです','シャブリは造り手の名前です','シャブリは赤ワインの種類です'],
+  ok:'「えっ、地名なんだ！」\n彼女はスマホで地図を開いて、フランスのどこかを指でつまんで広げた。\n「じゃあ、そのシャルドネで」',ng:'カウンターの奥で、店長が小さく咳払いをした。',m:['品種名と産地名','シャブリはフランス・ブルゴーニュ地方北部の地名。使うぶどうはシャルドネ。ワインには「ぶどうの名前」で呼ぶものと「土地の名前」で呼ぶものがある。']},
+ {t:'s',who:'常連のタナカさん',say:'前から思ってたんだけどさ、赤ワインって、なんで赤いの？',a:'黒ぶどうの皮の色が出るからです',w:['ぶどうの果汁が赤いからです','あとから色をつけているからです','樽の色が移るからです'],
+  ok:'「へえ、皮なんだ。じゃあ中身は白いの？」\n「多くのぶどうは、果汁はほとんど透明です」\nタナカさんはしばらくグラスを光にかざしていた。',ng:'「ほんとに？」タナカさんはスマホで調べ始めた。……気まずい。',m:['赤ワインの色','赤ワインは黒ぶどうを皮ごと発酵させ、皮の色素を引き出す。多くのぶどうは果汁がほぼ透明なので、黒ぶどうでも皮を除けば白ワインが造れる。']},
+ {t:'w',who:'女子会の三人組',say:'とりあえず乾杯したい！　しゅわしゅわのやつ！',a:'カヴァ（スペイン・スパークリング）',w:['シャブリ（フランス・白）','ボージョレ（フランス・軽い赤）','ソーテルヌ（フランス・甘口の白）'],
+  ok:'ポン、と栓が抜ける音で、三人の顔がぱっと明るくなった。\n「かんぱーい！」\nその声に、隣の客までつられてグラスを上げた。',ng:'「……泡、ないね」\n三人はちょっと残念そうにグラスを合わせた。',m:['スパークリングワイン','泡のあるワインの総称。フランス・シャンパーニュ地方の「シャンパーニュ」、スペインの「カヴァ」、イタリアの「プロセッコ」などがある。']},
+ {t:'w',who:'スキー場の社長',say:'ステーキ食ってきたんだ。がっつりした赤をくれ',a:'カベルネ・ソーヴィニヨン（チリ・赤）',w:['ソーヴィニヨン・ブラン（ニュージーランド・白）','甲州（山梨・白）','モスカート・ダスティ（イタリア・甘口の泡）'],
+  ok:'社長はグラスをぐるりと回して、ひと口で半分飲んだ。\n「これだよ、これ。肉の脂を全部さらっていく」',ng:'「……白じゃねえか」\n社長は笑ったけど、目は笑っていなかった。',m:['カベルネ・ソーヴィニヨン','渋みが強く力強い黒ぶどう。肉料理の定番。名前が似ているソーヴィニヨン・ブランは、爽やかな白ぶどうなので要注意。']},
+ {t:'s',who:'大学生のカップル',say:'シャルドネとソーヴィニヨン・ブランって、どっちも赤ワインのぶどう？',a:'どちらも白ワインのぶどうです',w:['どちらも赤ワインのぶどうです','シャルドネが赤、ソーヴィニヨン・ブランが白です','どちらもロゼ専用のぶどうです'],
+  ok:'「じゃあ、白ワインの二大スターだ」\n彼女がメモ帳に書き込んだ。いつの間にか勉強会になっている。',ng:'奥で、店長がコインを指で弾いた。……外れの音がした気がする。',m:['二大白ぶどう','シャルドネとソーヴィニヨン・ブランは、世界でいちばん有名な白ぶどうの二つ。シャルドネはふくよか、ソーヴィニヨン・ブランは爽やかになりやすい。']},
+ {t:'s',who:'別荘の奥さま',say:'ボルドーって、ぶどうの種類だったかしら？',a:'地名です。主にカベルネやメルローを使います',w:['はい、ボルドーというぶどうです','ボルドーは白ワインだけの名前です','ボルドーは造り手の名前です'],
+  ok:'「あら、そうだったの。主人にずっと間違えて話してたわ」\n奥さまは楽しそうに笑って、もう一杯頼んだ。',ng:'「そう……？」奥さまは少し首をかしげた。',m:['ボルドー','フランス南西部の地名。赤はカベルネ・ソーヴィニヨンやメルローなど、複数のぶどうを混ぜて造ることが多い。']},
+ {t:'w',who:'自転車旅の青年',say:'汗かいたんで、冷やして飲める軽い赤ってあります？',a:'ボージョレ（フランス・軽い赤）',w:['バローロ（イタリア・重い赤）','カベルネ・ソーヴィニヨン（チリ・赤）','ポート（ポルトガル・甘口の赤）'],
+  ok:'「冷たい赤、初めてです」\n青年はひと息で飲んで、照れたように笑った。「もう一杯いいですか」',ng:'青年はひと口飲んで、静かにグラスを置いた。「……重いっすね」',m:['軽い赤は少し冷やす','ボージョレはガメイというぶどうで造る軽やかな赤。少し冷やしてもおいしい。重い赤は冷やしすぎると渋みが目立つ。']},
+ {t:'s',who:'常連のタナカさん',say:'メニューに「辛口」って書いてあるけど、辛いの？',a:'甘くない、という意味です',w:['唐辛子みたいに辛い味です','アルコールが強いという意味です','酸っぱいという意味です'],
+  ok:'「なんだ、甘くないってことか。じゃあ辛口で」\nタナカさんは満足そうに頷いた。',ng:'タナカさんは辛口のグラスを恐る恐る口に運んだ。「……辛くないじゃん」',m:['辛口と甘口','ワインの「辛口」は、ぶどうの糖分がほとんど残っていない、甘くない味のこと。唐辛子の辛さとは関係ない。']},
+ {t:'w',who:'子ども連れの父親',say:'子どもが寝たんで、ひとりで一杯。甘いワインが好きなんです',a:'モスカート・ダスティ（イタリア・甘口の泡）',w:['シャブリ（フランス・白）','バローロ（イタリア・重い赤）','カヴァ（スペイン・辛口の泡）'],
+  ok:'「マスカットの香りだ……」\n父親はしばらく目を閉じていた。\n「育児で忘れてました。こういう時間」',ng:'「あ、甘くないんですね」\n父親は申し訳なさそうに笑って、ゆっくり飲んだ。',m:['甘口のワイン','モスカート・ダスティは、イタリアのマスカットの甘口微発泡ワイン。アルコールも低め。甘口が好きな人の最初の一本にいい。']},
+ {t:'s',who:'観光客の女性',say:'ラベルに「ブルゴーニュ」って書いてあったら、何のぶどう？',a:'赤ならピノ・ノワール、白ならシャルドネが基本です',w:['カベルネ・ソーヴィニヨンです','ブルゴーニュというぶどうです','どんなぶどうでも使えます'],
+  ok:'「地名でぶどうがわかるんだ。暗号みたい」\n彼女はラベルの写真を撮って、うれしそうに保存した。',ng:'奥で店長が、なぜか天井を見上げた。',m:['ブルゴーニュの二つのぶどう','ブルゴーニュの赤は基本的にピノ・ノワール、白はシャルドネ。フランスのワインはラベルに地名だけが書かれることが多いので、地名とぶどうの組み合わせを覚えると読めるようになる。']},
+ {t:'w',who:'元・成金ふうの男',say:'ドンペリある？　いちばん高いやつ',a:'ドン・ペリニヨン（シャンパーニュ）',w:['ペリニヨン・ルージュ（ボルドー・赤）','ドンペリ・ブラン（ロワール・白）','ドン・ペリ・ロゼ（チリ・ロゼ）'],
+  ok:'男は値段も聞かずに頷いた。\n……昔の自分を見ているようで、主人公は少しだけ目をそらした。',ng:'「そんなの聞いたことねえよ」男は鼻で笑った。',m:['ドン・ペリニヨン','シャンパーニュの造り手モエ・エ・シャンドンの最高級銘柄（プレステージ・キュヴェ）。「ドンペリ」はぶどうの名前でも地名でもなく、銘柄の名前。']}
+];
+const KO=['（店長がコインを弾く）……表だ。これとこれは、違う','客の靴を見ろ。答えはだいたい足元にある','鼻じゃない。顔を見ろ。……これとこれは、ない','（店長はグラスを光にかざしただけで言った）その二つは、ない'];
+
+// ── 物語：ヒロイン（2日目）とミナ（物語の日） ──
+const HEROINE={who:'ホテルのソムリエ（ヒロイン・仮）',intro:'背筋の伸びた女性が、カウンターの端に座った。黒いスーツの胸に、金色のぶどうのバッジ。\n「駅前のホテルのバーで働いてます。無免許の店って聞いて、ちょっと見に来たの」\n彼女はメニューを指で叩いた。\n「ハウスワインの『甲州』。これ、何の名前か言える？」',
+ o:['ぶどうの品種の名前','山梨の地名','造り手の名前'],a:0,
+ ok:'「……正解。日本の固有品種ね」\n彼女は少しだけ眉を上げて、一杯だけ飲んで帰っていった。\n店長がぽつりと言った。「あの子は、ラベルで飲む」',
+ ng:'「品種よ。日本の固有品種」\n彼女は小さくため息をついて、立ち上がった。「やっぱり、無免許ね」\n店長は何も言わず、コインを弾いた。',
+ m:['甲州','山梨を中心に育てられてきた日本の固有品種の白ぶどう。2010年にOIV（国際ぶどう・ワイン機構）に品種として登録された。']};
+const STORY={who:'ミナ（大学院生）',steps:[
+ {say:'その夜、閉店の札をかけようとしたとき、ドアが開いた。\n目を赤くした女の子が、息を切らして立っていた。\n「……まだ、やってますか」\n\n店長は彼女の顔を一秒だけ見て、札を裏返した。\n「今夜は、この子だけだ。お前が出せ」',ch:[{t:'カウンターに案内する'}]},
+ {say:'「何か、元気が出るのください。……お金、あんまりないけど」\nミナはそう言って、カウンターに突っ伏した。',ch:[
+   {t:'「好きな味は？」と聞く',d:1,r:'「甘いのが好き。苦いのとか、すっぱいのは苦手」'},
+   {t:'「何かあったの？」と聞く',d:0,r:'「……振られたんです。三年付き合って、LINE一通で」\nそれ以上は言わなかった。'},
+   {t:'何も聞かずにグラスを出す',d:-1,r:'ミナは顔を上げなかった。'}]},
+ {pick:true,say:'まず一杯目。何を出す？',ch:[
+   {t:'モスカート・ダスティ（イタリア・甘口の泡）',d:2,r:'ひと口飲んで、ミナが顔を上げた。\n「……甘い。しゅわしゅわする」'},
+   {t:'カヴァ（スペイン・辛口の泡）',d:1,r:'「泡だ。……ちょっと、すっぱい」\nそれでもミナは、少しずつ飲んだ。'},
+   {t:'バローロ（イタリア・重い赤）',d:-1,r:'ミナは顔をしかめた。「……苦い。大人の味ですね」'}]},
+ {quiz:{q:'ミナがグラスの泡を見つめて言う。\n「甘口とか辛口とかって、何が違うんですか」',o:['ぶどうの糖分が残っているかどうか','唐辛子が入っているかどうか','アルコールが強いかどうか'],a:0,
+   memo:['甘口と辛口','発酵でぶどうの糖分がアルコールに変わる。糖分が残れば甘口、ほとんど残らなければ辛口。'],ok:'「じゃあ、このワインは、甘さが残ったまま眠ったんだ」\nミナが少し笑った。',ng:'「……ちがう気がする」\nミナはスマホで調べて、「糖分だって」と教えてくれた。'}},
+ {say:'二杯目を注ぐころ、ミナはぽつぽつ話し始めた。\n「三年付き合ってたんです。研究が忙しくて、会う時間がなくて。\n……わたし、もう誰かと飲むワインなんて、ないのかな」',ch:[
+   {t:'「今夜のこれは、あなたのためだけに選んだ一杯です」',d:2,r:'ミナはしばらく黙って、それから小さく「ありがとう」と言った。'},
+   {t:'「そのうち、いい人が見つかるよ」',d:-1,r:'「……そういうの、今はいいです」'},
+   {t:'黙って、グラスを少しだけ満たす',d:1,r:'ミナはグラスを両手で包んだ。'}]},
+ {final:true,say:'閉店の時間。最後に、店長が小さくうなずいた。\n「土産に一本、持たせてやれ」\n何を渡す？',ch:[
+   {t:'モスカート・ダスティ（今夜の一杯と同じもの）',k:'same'},
+   {t:'ドン・ペリニヨン（店でいちばん高い泡）',k:'dp'},
+   {t:'ボージョレ（軽い赤）',k:'bj'}]}
+]};
+
+// ── 状態 ──
+const S={day:0,yen:0,trust:0,miss:[],seen:new Set()};
+let D=null,timer=null;
+const DAYS=[{n:4,pat:55,gap:[6,12]},{n:5,pat:50,gap:[6,11],heroine:true},{n:5,pat:45,gap:[5,10]}];
+const drawHud=(extra)=>{hud.innerHTML=`<span>9月${[3,4,5,6][S.day-1]||1}日　秋・はじめの一杯</span>${extra||''}<span>信用 ${S.trust>0?'+':''}${S.trust}</span><span>売上 ${fmt(S.yen)}</span>`};
+const look=g=>({body:['#5a6b8c','#8c5a6b','#6b8c5a','#8c7a5a','#5a8c8a','#7a5a8c'][g.c%6],hair:['#2a1f1a','#6b4a2a','#1a1a1a','#a07a4a'][g.c%4],hairStyle:g.c%3});
+
+const drawGuests=()=>{if(!D){$('#guests').innerHTML='';bubs.innerHTML='';return}
+ let h='',b='';
+ D.seats.forEach((g,i)=>{if(!g)return;const x=SEATX[i];
+  h+=`<rect x="${x-20}" y="330" width="40" height="8" rx="3" fill="#6b4a2c"/><rect x="${x-3}" y="338" width="6" height="62" fill="#c9a45c" opacity=".6"/>`+person(x,300,{...look(g),face:g.face||0});
+  if(!g.served){const left=Math.max(0,1-(D.t-g.born)/g.pat);
+   b+=`<button class="bub ${D.sel===i?'sel':''}" data-s="${i}" style="left:${x/640*100}%;top:${(300-74)/400*100}%">注文<i><b style="width:${(left*100).toFixed(0)}%;background:${left>.5?'#5fbf8a':left>.25?'#d8b46a':'#c22d43'}"></b></i></button>`}});
+ $('#guests').innerHTML=h;bubs.innerHTML=b;
+ bubs.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>{if(D.pause)return;D.sel=+e.dataset.s;drawGuests();drawOrder()});
+};
+const updBars=()=>{bubs.querySelectorAll('[data-s]').forEach(e=>{const g=D.seats[+e.dataset.s];if(!g)return;const left=Math.max(0,1-(D.t-g.born)/g.pat),i=e.querySelector('b');i.style.width=(left*100).toFixed(0)+'%';i.style.background=left>.5?'#5fbf8a':left>.25?'#d8b46a':'#c22d43'})};
+
+const idle=()=>{const waiting=D.seats.filter(g=>g&&!g.served).length,left=D.cfg.n-D.spawned;
+ box.innerHTML=`<p class="say dim">${waiting?'吹き出しをタップして、注文を聞く。':'客を待っている。'}</p><p class="hint">今夜あと ${left+waiting} 人。店長に聞けるのは、あと ${D.hints} 回。</p>`};
+const drawOrder=()=>{const g=D.sel!=null&&D.seats[D.sel];if(!g||g.served){idle();return}
+ const o=g.o;
+ box.innerHTML=`<div class="fade"><p class="who">${esc(o.who)}</p><p class="say">「${esc(o.say)}」</p>
+ <div class="opts">${g.opts.map((t,i)=>`<button data-o="${i}" class="${g.out.includes(t)?'out':''}" ${g.out.includes(t)?'disabled':''}>${esc(t)}</button>`).join('')}</div>
+ <div class="row"><button class="ask" id="ask" ${D.hints&&!g.out.length?'':'disabled style="opacity:.35"'}>店長に聞く（あと${D.hints}回）</button></div>
+ ${g.hint?`<p class="hint">店長「${esc(g.hint)}」</p>`:''}</div>`;
+ box.querySelectorAll('[data-o]:not([disabled])').forEach(e=>e.onclick=()=>serve(D.sel,g.opts[+e.dataset.o]));
+ const ab=$('#ask');if(ab&&!ab.disabled)ab.onclick=()=>{D.hints--;g.out=shuffle(o.w).slice(0,2);g.hint=KO[Math.floor(Math.random()*KO.length)];drawOrder()};
+};
+const serve=(i,ans)=>{const g=D.seats[i],o=g.o,ok=ans===o.a;
+ g.served=true;g.face=ok?1:-1;D.pause=true;D.sel=null;
+ if(ok){const pay=o.t==='w'?1800:0;S.yen+=pay;D.yen+=pay;S.trust+=1;D.ok++}else{S.trust-=1;D.ng++;D.miss.push(o)}
+ if(o.t==='w')$('#glasses').innerHTML+=`<path d="M${SEATX[i]-8} 238 h16 l-3 12 q-5 4 -10 0z" fill="${ok?wcol(o.a):'#9a9088'}" stroke="#b9b2a6" stroke-width="1.2"/><rect x="${SEATX[i]-1}" y="250" width="2" height="4" fill="#cfd6e6"/>`;
+ drawGuests();drawHud();
+ const pic=`<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice"><g transform="translate(200 170) scale(1.4) translate(-200 -170)">${person(200,168,{...look(g),face:ok?1:-1})}</g><rect x="0" y="146" width="400" height="24" fill="#4a2e1c"/><rect x="0" y="146" width="400" height="2" fill="#c9a45c"/>${o.t==='w'?`<path d="M262 120 h22 l-4 18 q-7 5 -14 0z" fill="${ok?wcol(o.a):'#9a9088'}" stroke="#b9b2a6" stroke-width="1.5"/><rect x="272" y="138" width="2" height="8" fill="#b9b2a6"/>`:''}</svg>`;
+ openOv(`<div class="pic">${pic}<span class="paused">時間は止まっています</span></div><div class="in"><p class="rank ${ok?'ok':''}">${ok?'いい一杯':'届かなかった'}</p><p class="who">${esc(o.who)}</p><p class="say">${esc(ok?o.ok:o.ng)}</p>
+ <div class="memo"><b>${ok?'覚えておこう':'正解は「'+esc(o.a)+'」'}　${esc(o.m[0])}</b>${esc(o.m[1])}</div>
+ <div class="opts"><button class="main" id="ovx">カウンターに戻る</button></div></div>`,()=>{D.seats[i]=null;$('#glasses').innerHTML='';D.pause=false;drawGuests();idle()});
+ idle();
+};
+const spawn=()=>{const free=[0,1,2,3,4].filter(i=>!D.seats[i]);if(!free.length||D.spawned>=D.cfg.n)return;
+ const i=free[Math.floor(Math.random()*free.length)];const o=D.queue.length?D.queue.shift():D.pool.shift();if(!o)return;
+ D.seats[i]={o,born:D.t,pat:D.cfg.pat,opts:shuffle([o.a,...o.w]),out:[],c:Math.floor(Math.random()*12)};D.spawned++;S.seen.add(o.a);drawGuests();if(D.sel==null)idle();
+};
+const tick=()=>{if(D.pause)return;D.t+=.1;
+ if(D.cfg.heroine&&!D.herDone&&D.spawned>=2){D.herDone=true;heroine();return}
+ if(D.t>=D.next){spawn();D.next=D.t+D.cfg.gap[0]+Math.random()*(D.cfg.gap[1]-D.cfg.gap[0])}
+ D.seats.forEach((g,i)=>{if(g&&!g.served&&D.t-g.born>=g.pat){S.trust-=1;D.lost++;D.miss.push(g.o);D.seats[i]=null;if(D.sel===i)D.sel=null;drawGuests();idle();drawHud()}});
+ updBars();
+ if(D.spawned>=D.cfg.n&&D.seats.every(g=>!g))endDay();
+};
+const herPic=f=>`<div class="pic"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice"><g transform="translate(200 170) scale(1.4) translate(-200 -170)">${person(200,168,{body:'#141414',hair:'#141414',hairStyle:1,face:f})}<circle cx="190" cy="152" r="3" fill="#d8b46a"/></g><rect x="0" y="146" width="400" height="24" fill="#4a2e1c"/><rect x="0" y="146" width="400" height="2" fill="#c9a45c"/></svg><span class="paused">時間が止まる</span></div>`;
+const heroine=()=>{D.pause=true;const h=HEROINE;
+ openOv(`${herPic(0)}<div class="in"><p class="who">${esc(h.who)}</p><p class="say">${esc(h.intro)}</p><div class="opts">${h.o.map((t,i)=>`<button data-h="${i}">${esc(t)}</button>`).join('')}</div></div>`);
+ ov.querySelectorAll('[data-h]').forEach(e=>e.onclick=()=>{const ok=+e.dataset.h===h.a;S.trust+=ok?2:-1;drawHud();if(!ok)D.miss.push({a:'ぶどうの品種の名前',m:h.m});
+  openOv(`${herPic(ok?0:-1)}<div class="in"><p class="say">${esc(ok?h.ok:h.ng)}</p><div class="memo"><b>${esc(h.m[0])}</b>${esc(h.m[1])}</div><div class="opts"><button class="main" id="ovx">カウンターに戻る</button></div></div>`,()=>{D.pause=false;idle()})});
+};
+
+const startDay=()=>{S.day++;if(S.day>3)return storyDay();
+ const cfg=DAYS[S.day-1];
+ const used=new Set(S.miss.map(o=>o.a));
+ D={cfg,t:0,next:1.5,seats:[null,null,null,null,null],sel:null,spawned:0,ok:0,ng:0,lost:0,yen:0,hints:2,pause:false,miss:[],
+  queue:S.miss.filter(o=>o.t).slice(0,2),pool:[...shuffle(L1.filter(o=>!used.has(o.a)&&!S.seen.has(o.a))),...shuffle(L1.filter(o=>!used.has(o.a)&&S.seen.has(o.a)))]};
+ S.miss=[];drawStaff();drawShelf();drawHud();drawGuests();idle();clearInterval(timer);timer=setInterval(tick,100);
+};
+const MAKANAI=[
+ '店長はまかないのチャーハンを焦がしながら言った。「……うまくはないな」\nどっちの話かは、わからなかった。',
+ '店長はまかないのパスタに、なぜか白ワインを振りかけた。\n「今日の客の顔、覚えてるか。それが全部だ」',
+ '店長は珍しく、自分のグラスに少しだけワインを注いだ。\n香りを嗅がずに、そのまま飲んだ。\n……そういえば、この人がグラスに鼻を近づけるのを、見たことがない。'
+];
+const endDay=()=>{clearInterval(timer);const d=D;D=null;drawGuests();S.miss=d.miss;
+ const miss=[...new Map(d.miss.map(o=>[o.a,o])).values()];
+ box.innerHTML=`<div class="fade"><span class="tag">閉店後・まかないの時間</span><p class="rank">9月${[3,4,5][S.day-1]}日、閉店</p>
+ <p class="hint">いい一杯 ${d.ok}　届かなかった ${d.ng}　帰った客 ${d.lost}　今夜の売上 ${fmt(d.yen)}</p>
+ <p class="say">${esc(MAKANAI[S.day-1])}</p>
+ ${miss.length?`<p class="hint">店長「今日まちがえたのは、これだ。明日また同じ客が来るぞ」</p>${miss.map(o=>`<div class="card"><h3>${esc(o.m[0])}</h3><p>正解：${esc(o.a)}。${esc(o.m[1])}</p></div>`).join('')}`:'<p class="hint">店長「……今日は、悪くなかった」</p>'}
+ <div class="opts"><button class="main" id="nx">${S.day>=3?'物語の日へ':'次の日へ'}</button></div></div>`;
+ window.scrollTo({top:0});$('#nx').onclick=startDay;
+};
+
+// ── 物語の日 ──
+const storyDay=()=>{D=null;drawGuests();
+ hud.innerHTML=`<span>9月6日　物語の日</span><span>信用 ${S.trust>0?'+':''}${S.trust}</span><span>売上 ${fmt(S.yen)}</span>`;
+ $('#guests').innerHTML=`<rect x="300" y="330" width="40" height="8" rx="3" fill="#6b4a2c"/><rect x="317" y="338" width="6" height="62" fill="#c9a45c" opacity=".6"/>`+person(320,300,{body:'#8a9ac9',hair:'#3a2a20',hairStyle:1,face:-1});
+ const st={i:0,d:0,pre:'',cards:[]};
+ const view=html=>{box.innerHTML=`<div class="fade"><span class="tag">物語の日</span>${html}</div>`;window.scrollTo({top:0})};
+ const setFace=f=>{$('#guests').innerHTML=`<rect x="300" y="330" width="40" height="8" rx="3" fill="#6b4a2c"/><rect x="317" y="338" width="6" height="62" fill="#c9a45c" opacity=".6"/>`+person(320,300,{body:'#8a9ac9',hair:'#3a2a20',hairStyle:1,face:f})};
+ const go=()=>{const s=STORY.steps[st.i];const pre=st.pre?`<p class="say dim">${esc(st.pre)}</p>`:'';st.pre='';
+  if(s.quiz){const q=s.quiz;
+   view(`${pre}<p class="who">ミナ</p><p class="say">${esc(q.q)}</p><div class="opts">${q.o.map((t,i)=>`<button data-c="${i}">${esc(t)}</button>`).join('')}</div>`);
+   box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.c===q.a;if(ok)st.d++;st.cards.push(q.memo);st.pre=ok?q.ok:q.ng;st.i++;go()});return}
+  view(`${pre}<p class="say">${esc(s.say)}</p><div class="opts">${s.ch.map((c,i)=>`<button data-c="${i}">${esc(c.t)}</button>`).join('')}</div>`);
+  box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=s.ch[+b.dataset.c];if(s.final)return ending(c.k);
+   st.d+=c.d||0;if(c.d>0)setFace(1);else if(c.d<0)setFace(-1);st.pre=c.r||'';st.i++;go()});
+ };
+ const ending=k=>{let r,txt,dt;
+  if(k==='same'&&st.d>=4){r='最高の一杯';dt=5;setFace(1);txt='ボトルを紙袋に入れて渡すと、ミナは両手で受け取った。\n「今度は、誰かと飲みます。……ちゃんと選んで」\nドアのベルが鳴って、彼女は秋の夜に消えていった。\n\n店長がカウンターを拭きながら言った。\n「お前、人の顔は読めるんだな」\nそれは、店に来て初めてのほめ言葉だった。'}
+  else if(k==='same'){r='悪くない一杯';dt=2;setFace(1);txt='「ありがとうございます」\nミナは小さく頭を下げて帰っていった。\n店長は何も言わず、コインを一回だけ弾いた。'}
+  else if(k==='dp'){r='届かなかった一杯';dt=-1;setFace(-1);txt='「こんな高いの、もらえません」\nミナは困った顔で、ボトルをカウンターに戻した。\n店長がぼそりと言った。「値段で選ぶ癖は、まだ抜けないか」'}
+  else{r='まずまずの一杯';dt=1;setFace(0);txt='「赤ワイン、飲めるようになりたいです」\nミナはボトルを抱えて、少しだけ笑った。'}
+  S.trust+=dt;
+  view(`<p class="rank ${dt>0?'ok':''}">${r}</p><p class="say">${esc(txt)}</p>${st.cards.map(m=>`<div class="memo"><b>${esc(m[0])}</b>${esc(m[1])}</div>`).join('')}<div class="opts"><button class="main" id="nx">第1章を終える</button></div>`);
+  hud.innerHTML=`<span>9月6日　物語の日</span><span>信用 ${S.trust>0?'+':''}${S.trust}</span><span>売上 ${fmt(S.yen)}</span>`;
+  $('#nx').onclick=finale;
+ };
+ go();
+};
+const finale=()=>{$('#guests').innerHTML='';
+ box.innerHTML=`<div class="fade"><span class="tag">第1章　はじめの一杯　おわり</span><p class="say">見習いになって、四日が過ぎた。\nシャルドネはぶどうで、シャブリは土地の名前。\nそれがわかっただけで、ワインのメニューが少しだけ読めるようになった。\n\n次の章は「シャルドネ」。\n店長は、まだ一度もグラスに鼻を近づけていない。</p>
+ <p class="hint">信用 ${S.trust}　売上 ${fmt(S.yen)}</p>
+ <div class="opts"><button class="main" id="re">最初から遊ぶ</button></div><p class="note">第1章だけの試作です。名前とタイトルは仮です。</p></div>`;
+ window.scrollTo({top:0});$('#re').onclick=()=>{Object.assign(S,{day:0,yen:0,trust:0,miss:[],seen:new Set()});title()};
+};
+
+// ── タイトルとプロローグ ──
+const title=()=>{D=null;drawStaff();drawShelf();drawGuests();hud.innerHTML='';
+ box.innerHTML=`<div class="fade"><div class="titlebox"><p class="who">試作　第1章</p><h1>無免許ソムリエ</h1></div><p class="dim">軽井沢の路地裏、カウンター5席の小さなワインバー。<br>すべてを失った男が、見習いとして秋から一年を過ごす。</p>
+ <div class="card"><h3>遊び方</h3><p>客の頭上の「注文」をタップして、合う一杯を選ぶ。わからないときは「店長に聞く」（一晩2回まで）。出したあとの客の反応と、閉店後のまかないの時間で覚えていく。</p></div>
+ <div class="opts"><button class="main" id="go">はじめる</button></div><p class="note">タイトル・人物名は仮です。</p></div>`;
+ $('#go').onclick=pro1;
+};
+const pro1=()=>{box.innerHTML=`<div class="fade"><p class="say">九月。軽井沢の夜は、もう少し肌寒い。\n\n西麻布で成り上がり、すべてを失った。会社も、仲間も、金も。\n残ったのは、着古したコートと、行き場のない足だけだった。\n\n路地裏に、明かりのついた小さなバーがあった。</p><div class="opts"><button class="main" id="nx">ドアを開ける</button></div></div>`;$('#nx').onclick=pro2};
+const pro2=()=>{box.innerHTML=`<div class="fade"><p class="who">店長</p><p class="say">カウンターの奥に、白髪の老人がいた。\n「客か。それとも、行き場がないのか」\n\n答えられずにいると、老人はポケットからコインを出して、指で弾いた。\n「……表だ。明日から来い。皿洗いからだ」\n\nワインのことは何も知らない、と言うと、老人は肩をすくめた。\n「知らなくていい。客の顔を見ろ。わからなかったら、俺に聞け」</p><div class="opts"><button class="main" id="nx">見習いとして、最初の夜へ</button></div></div>`;$('#nx').onclick=startDay};
+drawStaff();drawShelf();title();
+}
+</script>
+</body>
+</html>
