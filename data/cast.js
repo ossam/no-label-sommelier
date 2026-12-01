@@ -8,5 +8,6 @@ NLS.CAST = {
   madam:   { body:'#6b4a6e', hair:'#bdb6ae', hairStyle:1, pearl:true },                   // 別荘の奥さま（第2章の物語の客）
   sister1: { body:'#1b1b1f', hair:'#1a1410', hairStyle:2, pearl:true, skin:'#e6c09c' },   // 姉（第3章の物語の客。喪服）
   sister2: { body:'#22201f', hair:'#5a3a24', hairStyle:1, pearl:true },                   // 妹（第3章の物語の客。喪服）
-  critic:  { body:'#2c3038', hair:'#8d8781', hairStyle:2, glasses:true, scarf:true, skin:'#e2bc98' } // 覆面の評論家（第4章の物語の客。白いマフラー）
+  critic:  { body:'#2c3038', hair:'#8d8781', hairStyle:2, glasses:true, scarf:true, skin:'#e2bc98' }, // 覆面の評論家（第4章の物語の客。白いマフラー）
+  kuroda:  { body:'#151517', hair:'#6a4422', hairStyle:2, chain:true, shades:true, skin:'#e4b890' }  // 黒田（第5章の物語の客。黒い革、金の鎖、夜でもサングラス）
 };

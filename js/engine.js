@@ -41,7 +41,8 @@ const E = NLS.engine = {
     const fresh = this.orders().filter(q => !used.has(q.id));
     this.D = {
       cfg, t: 0, next: 1.5, seats: [null, null, null, null, null], sel: null,
-      spawned: 0, ok: 0, ng: 0, lost: 0, yen: 0, push: 0, cheap: 0, hints: this.ch.hints, pause: false, miss: [],
+      spawned: 0, ok: 0, ng: 0, lost: 0, yen: 0, push: 0, cheap: 0, hints: cfg.alone ? 0 : this.ch.hints, pause: false, miss: [],
+      // alone：店長が留守の夜（ヒントなし、店長の絵も出ない）
       // まちがえた客は翌日また来る（同じ注文で再挑戦）
       queue: S.miss.filter(q => !q.scene).slice(0, this.ch.revisitMax),
       // まだ見ていない注文を先に、見た注文はあとに

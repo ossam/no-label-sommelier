@@ -62,6 +62,22 @@ NLS.CHAPTERS = [
     storyDate: 19,  // 雪の土曜日（覆面の評論家）
     hints: 2,
     revisitMax: 2
+  },
+  {
+    id: 5,
+    title: 'カベルネ・ソーヴィニヨンとメルロー',
+    season: 'winter',
+    seasonLabel: '真冬',
+    month: 1,
+    // alone:true の日は店長が留守（「畑を見てくる」）。店長に聞けず、店長の絵も出ない
+    days: [
+      { date:14, n:6, pat:48, gap:[5,10] },
+      { date:15, n:6, pat:45, gap:[5,10], heroine:true },
+      { date:16, n:6, pat:44, gap:[5,9], alone:true }
+    ],
+    storyDate: 17,  // 店長のいない土曜日（黒田）
+    hints: 2,
+    revisitMax: 2
   }
 ];
 
