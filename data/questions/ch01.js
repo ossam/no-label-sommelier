@@ -9,10 +9,11 @@
 //   scene   省略＝営業日の注文。'heroine'＝ヒロインの偵察、'story'＝物語の日のクイズ
 //   who     客            say 客の台詞
 //   answer  正解          wrong 誤答（営業日の注文は3つ）
-//   shuffle false なら選択肢を並べ替えない（正解が先頭）
+//   shuffle false なら選択肢を並べ替えない（正解が先頭）。ふつうは書かない（答えの位置でバレるため）
 //   ok / ng 正解・外れのときの反応の場面（2〜3文）
 //   memo    教本メモ { title, body }
 //   hint    この問題専用の店長のヒント（null なら共通の一言からランダム）
+//   okFace / ngFace  出したあとの見出し（客の表情）。省略なら data/story/common.js の faces からランダム
 window.NLS = window.NLS || {};
 NLS.QUESTIONS = NLS.QUESTIONS || [];
 NLS.QUESTIONS.push(
@@ -260,7 +261,7 @@ NLS.QUESTIONS.push(
     hint:'（店長はグラスを白いナプキンの上で傾けた）……その二つは、ない' },
 
   // ── ヒロインの偵察（2日目） ──
-  { id:'c01-h01', type:'answer', scene:'heroine', chapter:1, season:'autumn', level:1, weight:1, tags:['japan','grape.white'], shuffle:false,
+  { id:'c01-h01', type:'answer', scene:'heroine', chapter:1, season:'autumn', level:1, weight:1, tags:['japan','grape.white'],
     who:'ホテルのソムリエ（ヒロイン・仮）',
     say:'背筋の伸びた女性が、カウンターの端に座った。黒いスーツの胸に、金色のぶどうのバッジ。\n「駅前のホテルのバーで働いてます。無免許の店って聞いて、ちょっと見に来たの」\n彼女はメニューを指で叩いた。\n「ハウスワインの『甲州』。これ、何の名前か言える？」',
     answer:'ぶどうの品種の名前', wrong:['山梨の地名','造り手の名前'],
@@ -270,7 +271,7 @@ NLS.QUESTIONS.push(
     hint:null },
 
   // ── 物語の日のクイズ（ミナ） ──
-  { id:'c01-s01', type:'answer', scene:'story', chapter:1, season:'autumn', level:1, weight:1, tags:['basics.making','basics.style'], shuffle:false,
+  { id:'c01-s01', type:'answer', scene:'story', chapter:1, season:'autumn', level:1, weight:1, tags:['basics.making','basics.style'],
     who:'ミナ', say:'ミナがグラスの泡を見つめて言う。\n「甘口とか辛口とかって、何が違うんですか」',
     answer:'ぶどうの糖分が残っているかどうか', wrong:['唐辛子が入っているかどうか','アルコールが強いかどうか'],
     ok:'「じゃあ、このワインは、甘さが残ったまま眠ったんだ」\nミナが少し笑った。',

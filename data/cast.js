@@ -5,5 +5,7 @@ NLS.CAST = {
   hero:    { hair:'#3a2a1a', body:'#f2efe6', skin:'#e8c4a0' },                           // 主人公
   heroine: { body:'#141414', hair:'#141414', hairStyle:1 },                               // ホテルのソムリエ
   mina:    { body:'#8a9ac9', hair:'#3a2a20', hairStyle:1 },                               // ミナ（第1章の物語の客）
-  madam:   { body:'#6b4a6e', hair:'#bdb6ae', hairStyle:1, pearl:true }                    // 別荘の奥さま（第2章の物語の客）
+  madam:   { body:'#6b4a6e', hair:'#bdb6ae', hairStyle:1, pearl:true },                   // 別荘の奥さま（第2章の物語の客）
+  sister1: { body:'#1b1b1f', hair:'#1a1410', hairStyle:2, pearl:true, skin:'#e6c09c' },   // 姉（第3章の物語の客。喪服）
+  sister2: { body:'#22201f', hair:'#5a3a24', hairStyle:1, pearl:true }                    // 妹（第3章の物語の客。喪服）
 };

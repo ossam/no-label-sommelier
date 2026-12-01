@@ -26,7 +26,7 @@ const stool = x => `<rect x="${x-20}" y="330" width="40" height="8" rx="3" fill=
 const barColor = left => left > .5 ? '#5fbf8a' : left > .25 ? '#d8b46a' : '#c22d43';
 
 const ui = NLS.ui = {
-  $, esc, fmt, person, look, SEATX, box, ov,
+  $, esc, fmt, pick: a => a[Math.floor(Math.random() * a.length)], person, look, SEATX, box, ov,
 
   drawStaff() {
     const C = NLS.CAST;
@@ -49,14 +49,22 @@ const ui = NLS.ui = {
       for (let i = 0; i < 12; i++) { const x = 176 + i * 38; r += `<g opacity=".8"><rect x="${x - 1}" y="11" width="2" height="9" fill="#cfd6e6"/><path d="M${x - 8} 34 h16 l-3 -12 q-5 -4 -10 0z" fill="none" stroke="#cfd6e6" stroke-width="1.3"/></g>`; } }
     $('#rack').innerHTML = r;
   },
-  // 窓の外。月ごとに季節を描く（いまは9月と10月）
+  // 窓の外。月ごとに季節を描く（いまは9月、10月、11月）
   drawWindow(month) {
-    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${month === 10 ? '#232c50' : '#2b3557'}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity=".85"/>`;
+    const sky = { 10: '#232c50', 11: '#1c2236' }[month] || '#2b3557';
+    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month === 11 ? .6 : .85}"/>`;
     if (month === 10) {
       [[44,140,16,'#b8432a'],[72,132,20,'#d79a2e'],[102,142,15,'#9c2f22']].forEach(([x, y, r, c]) => {
         h += `<rect x="${x - 2}" y="${y}" width="4" height="${158 - y}" fill="#3a2a1c"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 2.4}" fill="#fff" opacity=".12"/>`; });
       [[40,96],[60,110],[88,100],[110,118],[52,82]].forEach(([x, y], i) => {
         h += `<ellipse cx="${x}" cy="${y}" rx="3" ry="1.6" fill="${i % 2 ? '#d79a2e' : '#b8432a'}" transform="rotate(${i * 40} ${x} ${y})"/>`; });
+    } else if (month === 11) {
+      // 葉の落ちた木と、霜の降りた地面。枝に残った最後の葉が少し
+      h += `<g stroke="#4a3a2c" stroke-linecap="round" fill="none">`;
+      [[50,1],[96,-1]].forEach(([x, d]) => {
+        h += `<path d="M${x} 158 V112" stroke-width="4"/><path d="M${x} 130 l${-14 * d} -16 M${x} 120 l${12 * d} -18 M${x} 112 l${-6 * d} -16 M${x - 14 * d} 114 l${-6 * d} -8" stroke-width="2"/>`; });
+      h += `</g><rect x="30" y="150" width="92" height="8" fill="#cfd6e6" opacity=".35"/>`;
+      [[38,123,'#9c2f22'],[108,104,'#b8432a']].forEach(([x, y, c]) => { h += `<ellipse cx="${x}" cy="${y}" rx="3" ry="1.6" fill="${c}"/>`; });
     } else h += `<path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>`;
     $('#win').innerHTML = h;
   },
@@ -79,16 +87,20 @@ const ui = NLS.ui = {
     bubs.querySelectorAll('[data-s]').forEach(e => { const g = D.seats[+e.dataset.s]; if (!g) return;
       const left = patience(g), i = e.querySelector('b'); i.style.width = (left*100).toFixed(0) + '%'; i.style.background = barColor(left); });
   },
-  // 物語の日：一人の客だけを真ん中の席に
-  drawSoloGuest(lookObj, face) { $('#guests').innerHTML = stool(320) + person(320, 300, { ...lookObj, face }); bubs.innerHTML = ''; },
+  // 物語の日：一人なら真ん中の席に、二人なら真ん中の二席に。looks は見た目の配列
+  drawStoryGuests(looks, face) {
+    const xs = looks.length === 1 ? [320] : [262, 378];
+    $('#guests').innerHTML = looks.map((l, i) => stool(xs[i]) + person(xs[i], 300, { ...l, face })).join(''); bubs.innerHTML = '';
+  },
 
   addGlass(i, color) {
     $('#glasses').innerHTML += `<path d="M${SEATX[i]-8} 238 h16 l-3 12 q-5 4 -10 0z" fill="${color}" stroke="#b9b2a6" stroke-width="1.2"/><rect x="${SEATX[i]-1}" y="250" width="2" height="4" fill="#cfd6e6"/>`;
   },
   clearGlasses() { $('#glasses').innerHTML = ''; },
   // 物語の日：真ん中の客の両脇にグラスを並べる（ブラインドテイスティングなど）
-  storyGlasses(colors) {
-    const xs = colors.length === 1 ? [372] : [252, 372];
+  // xs を渡すと、その位置に置く（二人の客のときなど）
+  storyGlasses(colors, xs) {
+    xs = xs || (colors.length === 1 ? [372] : [252, 372]);
     $('#glasses').innerHTML = colors.map((c, i) => `<path d="M${xs[i]} 238 h16 l-3 12 q-5 4 -10 0z" fill="${c}" stroke="#b9b2a6" stroke-width="1.2"/><rect x="${xs[i] + 7}" y="250" width="2" height="4" fill="#cfd6e6"/>`).join('');
   },
   glassColor(q, ok) { return ok ? wcol(q) : '#9a9088'; },

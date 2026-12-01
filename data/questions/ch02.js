@@ -247,7 +247,7 @@ NLS.QUESTIONS.push(
     hint:null },
 
   // ── ヒロインの偵察（2日目） ──
-  { id:'c02-h01', type:'answer', scene:'heroine', chapter:2, season:'autumn', level:2, weight:2, tags:['france.bourgogne'], shuffle:false,
+  { id:'c02-h01', type:'answer', scene:'heroine', chapter:2, season:'autumn', level:2, weight:2, tags:['france.bourgogne'],
     who:'ホテルのソムリエ（ヒロイン・仮）',
     say:'あの黒いスーツの女性が、また端の席に座った。今日は胸のバッジに加えて、小さな手帳を持っている。\n「先月の甲州は、まぐれかもしれないから」\n彼女はグラスの脚を指でつまんだ。\n「ブルゴーニュの中心、コート・ドール。北と南、二つの地区の名前は？」',
     answer:'コート・ド・ニュイとコート・ド・ボーヌ', wrong:['シャブリとマコネ','メドックとグラーヴ'],
@@ -257,7 +257,7 @@ NLS.QUESTIONS.push(
     hint:null },
 
   // ── 物語の日のクイズ（別荘の奥さま） ──
-  { id:'c02-s01', type:'answer', scene:'story', chapter:2, season:'autumn', level:2, weight:3, tags:['basics.making'], shuffle:false,
+  { id:'c02-s01', type:'answer', scene:'story', chapter:2, season:'autumn', level:2, weight:3, tags:['basics.making'],
     who:'奥さま', say:'奥さまが右のグラスを揺らしながら聞いた。\n「このバターみたいな香りは、どこから来るの？」',
     answer:'乳酸発酵（マロラクティック発酵）で生まれる', wrong:['ぶどうの皮から出る','バターを少し混ぜている'],
     ok:'「ワインの中で、そんなことが起きてるのね」\n奥さまは、右のグラスをもうひと口飲んだ。',
@@ -265,7 +265,7 @@ NLS.QUESTIONS.push(
     memo:{ title:'マロラクティック発酵', body:'リンゴ酸が乳酸菌の働きで乳酸に変わる発酵。酸がまろやかになり、バターのような香りが生まれる。' },
     hint:null },
 
-  { id:'c02-s02', type:'answer', scene:'story', chapter:2, season:'autumn', level:2, weight:3, tags:['grape.white','basics.making'], shuffle:false,
+  { id:'c02-s02', type:'answer', scene:'story', chapter:2, season:'autumn', level:2, weight:3, tags:['grape.white','basics.making'],
     who:'奥さま', say:'「同じぶどうなのに、どうしてこんなに違うのかしら」',
     answer:'シャルドネは土地と造り方の影響を受けやすいから', wrong:['実は違うぶどうだから','右のほうが古くなっているから'],
     ok:'「じゃあ、シャルドネって、わたしみたいね」\n奥さまはくすっと笑った。「四十年、主人の色に染まってきたもの」',

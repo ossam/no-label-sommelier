@@ -34,8 +34,10 @@ const serve = (i, ans) => {
   if (q.type === 'bottle') ui.addGlass(i, color);
   drawGuests(); drawHud();
   const pic = ui.closeup(ui.look(g), ok ? 1 : -1, { after: q.type === 'bottle' ? ui.closeupGlass(color) : '' });
-  ui.openOv(`${pic}<div class="in"><p class="rank ${ok ? 'ok' : ''}">${ok ? (g.ret ? esc(NLS.COMMON.revisit.ok) : 'いい一杯') : '届かなかった'}</p><p class="who">${esc(q.who)}</p><p class="say">${esc(ok ? q.ok : q.ng)}</p>
- ${ui.memo(q.memo, (ok ? '覚えておこう' : '正解は「' + esc(q.answer) + '」') + '　' + esc(q.memo.title))}
+  // 見出しは採点の言葉ではなく、客の表情をひと言で（問題に okFace / ngFace があればそちら）
+  const F = NLS.COMMON.faces, face = (ok ? q.okFace : q.ngFace) || ui.pick(ok ? F.ok : F.ng);
+  ui.openOv(`${pic}<div class="in">${g.ret && ok ? `<span class="tag">${esc(NLS.COMMON.revisit.ok)}</span>` : ''}<p class="rank ${ok ? 'ok' : ''}">${esc(face)}</p><p class="who">${esc(q.who)}</p><p class="say">${esc(ok ? q.ok : q.ng)}</p>
+ ${ok ? '' : `<p class="hint">${q.type === 'bottle' ? '出すべきだったのは' : 'こう答えればよかった'}：${esc(q.answer)}</p>`}${ui.memo(q.memo, '店長のメモ　' + esc(q.memo.title))}
  ${ui.mainButton('ovx', 'カウンターに戻る')}</div>`, () => { E.closeServe(i); ui.clearGlasses(); drawGuests(); idle(); });
   idle();
 };
@@ -73,40 +75,43 @@ const endDay = () => {
   clearInterval(timer);
   const r = E.endDay(), d = r.day, C = NLS.COMMON.dayEnd;
   ui.clearGuests();
+  E.save('day');
   ui.view(`<div class="fade"><span class="tag">閉店後・まかないの時間</span><p class="rank">${E.ch.month}月${r.date}日、閉店</p>
- <p class="hint">いい一杯 ${d.ok}　届かなかった ${d.ng}　帰った客 ${d.lost}　今夜の売上 ${fmt(d.yen)}</p>
+ <p class="hint">笑って帰った客 ${d.ok}　首をかしげた客 ${d.ng}　待ちきれずに帰った客 ${d.lost}　今夜の売上 ${fmt(d.yen)}</p>
  <p class="say">${esc(r.makanai)}</p>
- ${r.miss.length ? `<p class="hint">${esc(r.last ? C.missedLast : C.missed)}</p>${r.miss.map(q => `<div class="card"><h3>${esc(q.memo.title)}</h3><p>正解：${esc(q.answer)}。${esc(q.memo.body)}</p></div>`).join('')}` : `<p class="hint">${esc(C.clean)}</p>`}
+ ${r.miss.length ? `<p class="hint">${esc(r.last ? C.missedLast : C.missed)}</p>${r.miss.map(q => `<div class="card"><h3>${esc(q.memo.title)}</h3><p>${q.type === 'bottle' ? '出すべきだったのは' : 'こう答えればよかった'}：${esc(q.answer)}<br>${esc(q.memo.body)}</p></div>`).join('')}` : `<p class="hint">${esc(C.clean)}</p>`}
  ${ui.mainButton('nx', r.last ? '物語の日へ' : '次の日へ')}</div>`);
   window.scrollTo({ top: 0 }); $('#nx').onclick = startDay;
 };
 
 // ── 物語の日 ──
 const storyDay = () => {
-  const story = E.story().story, guest = NLS.CAST[story.guest];
-  let pre = '';
-  storyHud(); ui.drawSoloGuest(guest, -1); E.startStory();
+  // guest は一人なら名前、二人なら名前の配列（data/cast.js）
+  const story = E.story().story, guest = [].concat(story.guest).map(k => NLS.CAST[k]);
+  let pre = '', opts = null;
+  storyHud(); ui.drawStoryGuests(guest, -1); E.startStory();
   const view = html => { ui.view(`<div class="fade"><span class="tag">物語の日</span>${html}</div>`); window.scrollTo({ top: 0 }); };
   const go = () => {
     const s = E.storyStep(), p = pre ? `<p class="say dim">${esc(pre)}</p>` : ''; pre = '';
     if (s.quiz) {
-      const q = E.question(s.quiz);
-      view(`${p}<p class="who">${esc(q.who)}</p><p class="say">${esc(q.say)}</p>${ui.buttons(E.options(q), 'c')}`);
+      const q = E.question(s.quiz); opts = E.options(q);
+      view(`${p}<p class="who">${esc(q.who)}</p><p class="say">${esc(q.say)}</p>${ui.buttons(opts, 'c')}`);
     } else {
-      if (s.glasses) ui.storyGlasses(s.glasses);
+      opts = null;
+      if (s.glasses) ui.storyGlasses(s.glasses, story.glassX);
       view(`${p}${s.label ? `<p class="who">${esc(s.label)}</p>` : ''}<p class="say">${esc(s.say)}</p>${ui.buttons(s.ch.map(c => c.t), 'c')}`);
     }
     ui.box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
-      const r = E.storyChoose(+b.dataset.c);
+      const r = E.storyChoose(+b.dataset.c, opts && opts[+b.dataset.c]);
       if (r.ending) return ending(r.ending, guest);
-      if (r.face != null) ui.drawSoloGuest(guest, r.face);
+      if (r.face != null) ui.drawStoryGuests(guest, r.face);
       pre = r.pre; go();
     });
   };
   go();
 };
 const ending = (e, guest) => {
-  ui.drawSoloGuest(guest, e.face); ui.clearGlasses();
+  ui.drawStoryGuests(guest, e.face); ui.clearGlasses();
   ui.view(`<div class="fade"><span class="tag">物語の日</span><p class="rank ${e.trust > 0 ? 'ok' : ''}">${esc(e.rank)}</p><p class="say">${esc(e.text)}</p>${e.cards.map(m => ui.memo(m)).join('')}${ui.mainButton('nx', `第${E.ch.id}章を終える`)}</div>`);
   window.scrollTo({ top: 0 });
   storyHud();
@@ -115,18 +120,20 @@ const ending = (e, guest) => {
 
 const finale = () => {
   const f = E.story().finale, next = E.nextChapter();
-  ui.clearGuests();
+  E.save('finale');
+  drawShop(); ui.clearGuests(); ui.clearGlasses(); storyHud();
   ui.view(`<div class="fade"><span class="tag">第${E.ch.id}章　${esc(E.ch.title)}　おわり</span><p class="say">${esc(f.text)}</p>
  <p class="hint">信用 ${E.S.trust}　売上 ${fmt(E.S.yen)}</p>
  ${next ? ui.mainButton('nx', `第${next.id}章「${next.title}」へ`) : ui.mainButton('re', '最初から遊ぶ')}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>`);
   window.scrollTo({ top: 0 });
   if (next) $('#nx').onclick = () => interlude(E.advanceChapter());
-  else $('#re').onclick = () => { E.reset(); title(); };
+  else $('#re').onclick = () => { E.clearSave(); E.reset(); title(); };
 };
 
 // ── 章のあいだ：季節が変わり、店が少し育つ ──
 const interlude = r => {
   const T = NLS.COMMON.shop, fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k]);
+  E.save('chapter');
   drawShop(); ui.clearGuests(); ui.clearGlasses();
   ui.hud(`<span>${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
   const lines = [r.added ? fill(T.shelf, { t: r.trust, n: r.added }) : fill(T.none, { t: r.trust })];
@@ -142,13 +149,35 @@ const interlude = r => {
 
 // ── タイトルとプロローグ ──
 const title = () => {
-  const t = NLS.COMMON.title;
-  clearInterval(timer); drawShop(); ui.clearGuests(); ui.clearGlasses(); ui.hud('');
+  const t = NLS.COMMON.title, saved = E.loadSave();
+  clearInterval(timer); E.reset(); drawShop(); ui.clearGuests(); ui.clearGlasses(); ui.hud('');
+  const jumps = NLS.CHAPTERS.filter(c => c.id > 1).map(c => `<button data-j="${c.id}">第${c.id}章から試す（試作用：前の章まで信用+${6 * (c.id - 1)}、2人まちがえた状態）</button>`).join('');
   ui.view(`<div class="fade"><div class="titlebox"><p class="who">${esc(t.kicker)}</p><h1>${esc(t.name)}</h1></div><p class="dim">${t.lead.map(esc).join('<br>')}</p>
  <div class="card"><h3>遊び方</h3><p>${esc(t.howto)}</p></div>
- ${ui.mainButton('go', 'はじめる')}<div class="opts" style="margin-top:8px"><button id="go2">第2章から試す（試作用：第1章で信用+6、2人まちがえた状態）</button></div><p class="note">${esc(t.note)}</p></div>`);
-  $('#go').onclick = () => prologue(0);
-  $('#go2').onclick = () => interlude(E.jumpToChapter2());
+ ${saved ? `<div class="card"><h3>続きのデータ</h3><p>${esc(savedLabel(saved))}</p><p class="hint">信用 ${saved.S.trust > 0 ? '+' : ''}${saved.S.trust}　売上 ${fmt(saved.S.yen)}</p></div>` : ''}
+ ${ui.mainButton('go', saved ? '続きから' : 'はじめる')}
+ <div class="opts" style="margin-top:8px">${saved ? '<button id="new">はじめから（続きのデータは消える）</button>' : ''}${jumps}</div><p class="note">${esc(t.note)}</p></div>`);
+  $('#go').onclick = () => saved ? resume(saved) : prologue(0);
+  if (saved) $('#new').onclick = () => { E.clearSave(); E.reset(); prologue(0); };
+  ui.box.querySelectorAll('[data-j]').forEach(b => b.onclick = () => interlude(E.jumpToChapter(+b.dataset.j)));
+};
+// 続きのデータの説明（タイトルに出す）
+const savedLabel = d => {
+  const ch = NLS.CHAPTERS.find(c => c.id === d.S.chapter), head = `第${ch.id}章「${ch.title}」`;
+  if (d.point === 'chapter') return `${head}のはじめから`;
+  if (d.point === 'finale') return `${head}の終わりから`;
+  const day = ch.days[d.S.day - 1];
+  return `${head}　${ch.month}月${day ? day.date : ch.storyDate}日の閉店後から`;
+};
+const resume = d => {
+  const point = E.restore(d);
+  drawShop();
+  if (point === 'chapter') return prologue(0);
+  if (point === 'finale') return finale();
+  // 閉店後から：次の日（最後の営業日のあとなら物語の日）へ
+  ui.hud(`<span>${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
+  ui.view(`<div class="fade"><span class="tag">続きから</span><p class="say">${esc(NLS.COMMON.resume)}</p>${ui.mainButton('nx', E.isLastDay() ? '物語の日へ' : '次の日へ')}</div>`);
+  $('#nx').onclick = startDay;
 };
 const prologue = i => {
   const list = E.story().prologue || [], p = list[i];
