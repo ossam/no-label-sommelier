@@ -10,16 +10,18 @@ const SEATX = [110, 215, 320, 425, 530];
 const wcol = q => q.glass || (/ロゼ/.test(q.answer) ? '#e79aa4' : /赤/.test(q.answer) ? '#8e1b2e' : '#e6cf7d');
 
 // ── 人物の絵 ──
-const person = (x, y, o) => { const { skin='#e8c4a0', hair='#2a1f1a', body='#5a6b8c', hairStyle=0, glasses=false, face=0, scale=1, pearl=false, scarf=false } = o;
+const person = (x, y, o) => { const { skin='#e8c4a0', hair='#2a1f1a', body='#5a6b8c', hairStyle=0, glasses=false, face=0, scale=1, pearl=false, scarf=false, chain=false, shades=false } = o;
  const s = scale, mouth = face===1 ? `<path d="M${x-6} ${y-36*s} q6 6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>` : face===-1 ? `<path d="M${x-6} ${y-32*s} q6 -6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>` : `<line x1="${x-5}" y1="${y-34*s}" x2="${x+5}" y2="${y-34*s}" stroke="#3a2a22" stroke-width="2"/>`;
  const hairs = [`<path d="M${x-22*s} ${y-50*s} q22 -30 44 0 v-6 q-22 -22 -44 0z" fill="${hair}"/>`,
   `<path d="M${x-24*s} ${y-30*s} q-2 -44 24 -44 q26 0 24 44 l-6 0 q0 -30 -18 -30 q-18 0 -18 30z" fill="${hair}"/>`,
   `<path d="M${x-22*s} ${y-52*s} q22 -24 44 0 q-10 -6 -22 -4 q-12 -2 -22 4z" fill="${hair}"/>`][hairStyle];
  return `<g><path d="M${x-30*s} ${y+40*s} q0 -42 30 -46 q30 4 30 46z" fill="${body}"/>
+ ${chain ? `<path d="M${x-11*s} ${y-9*s} q${11*s} ${16*s} ${22*s} 0" stroke="#d8b46a" stroke-width="2.4" fill="none"/>` : ''}
  ${pearl ? `<path d="M${x-13*s} ${y-8*s} q${13*s} ${12*s} ${26*s} 0" stroke="#f3ece0" stroke-width="3" stroke-dasharray="1 3" stroke-linecap="round" fill="none"/>` : ''}
  <circle cx="${x}" cy="${y-40*s}" r="${22*s}" fill="${skin}"/>${hairs}
  ${scarf ? `<path d="M${x-17*s} ${y-17*s} q${17*s} ${9*s} ${34*s} 0 v${7*s} q${-17*s} ${9*s} ${-34*s} 0z" fill="#efeae0"/><path d="M${x+6*s} ${y-6*s} l${3*s} ${24*s} h${8*s} l${-2*s} ${-25*s}z" fill="#e2dccf"/>` : ''}
  <circle cx="${x-8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/><circle cx="${x+8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/>
+ ${shades ? `<g fill="#15161a" stroke="#d8b46a" stroke-width="1"><rect x="${x-15*s}" y="${y-48*s}" width="12" height="8" rx="3"/><rect x="${x+3*s}" y="${y-48*s}" width="12" height="8" rx="3"/></g><line x1="${x-3}" y1="${y-45*s}" x2="${x+3}" y2="${y-45*s}" stroke="#d8b46a" stroke-width="1"/>` : ''}
  ${glasses ? `<g fill="none" stroke="#c9c9c9" stroke-width="1.6"><circle cx="${x-8*s}" cy="${y-43*s}" r="6"/><circle cx="${x+8*s}" cy="${y-43*s}" r="6"/><line x1="${x-2}" y1="${y-43*s}" x2="${x+2}" y2="${y-43*s}"/></g>` : ''}${mouth}</g>`; };
 
 const look = g => ({ body:['#5a6b8c','#8c5a6b','#6b8c5a','#8c7a5a','#5a8c8a','#7a5a8c'][g.c%6], hair:['#2a1f1a','#6b4a2a','#1a1a1a','#a07a4a'][g.c%4], hairStyle:g.c%3 });
@@ -29,9 +31,11 @@ const barColor = left => left > .5 ? '#5fbf8a' : left > .25 ? '#d8b46a' : '#c22d
 const ui = NLS.ui = {
   $, esc, fmt, pick: a => a[Math.floor(Math.random() * a.length)], person, look, SEATX, box, ov,
 
-  drawStaff() {
+  // alone：店長が留守。店長の立つ場所には、たたんだエプロンだけ
+  drawStaff(alone = false) {
     const C = NLS.CAST;
-    $('#staff').innerHTML = person(470, 228, C.master) + `<rect x="452" y="232" width="36" height="20" fill="#f2efe6"/>` +
+    $('#staff').innerHTML = (alone ? `<rect x="456" y="244" width="30" height="8" rx="1.5" fill="#f2efe6" opacity=".85"/><rect x="456" y="247" width="30" height="1.2" fill="#cfc8b8"/>`
+      : person(470, 228, C.master) + `<rect x="452" y="232" width="36" height="20" fill="#f2efe6"/>`) +
       person(200, 232, C.hero) + `<rect x="186" y="236" width="28" height="18" fill="#26314d"/>`;
   },
   // バックバー。shop = { shelf: 段ごとのボトル数, rack: 吊るしたグラス, gold: 金色ラベルの一本 }
@@ -52,7 +56,7 @@ const ui = NLS.ui = {
   },
   // 窓の外。月ごとに季節を描く（いまは9月、10月、11月）
   drawWindow(month) {
-    const sky = { 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
+    const sky = { 1: '#141b2e', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
     let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month >= 11 ? .6 : .85}"/>`;
     if (month === 10) {
       [[44,140,16,'#b8432a'],[72,132,20,'#d79a2e'],[102,142,15,'#9c2f22']].forEach(([x, y, r, c]) => {
@@ -74,6 +78,14 @@ const ui = NLS.ui = {
       h += `<path d="M30 158 V148 q24 -8 46 -2 q24 -6 46 2 V158Z" fill="#e8edf5" opacity=".85"/>`;
       [[40,56],[66,48],[112,92],[44,100],[78,84],[104,124],[58,128],[118,58],[34,78],[88,60]].forEach(([x, y], i) => {
         h += `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.3 : 1.9}" fill="#fff" opacity=".8"/>`; });
+    } else if (month === 1) {
+      // 真冬：澄んだ星空、深く積もった雪、窓の上のつらら
+      [[40,52],[58,88],[70,58],[110,50],[116,98],[48,112],[84,44],[102,76],[36,84]].forEach(([x, y], i) => {
+        h += `<circle cx="${x}" cy="${y}" r="${i % 3 ? .9 : 1.4}" fill="#fff" opacity="${i % 2 ? .55 : .9}"/>`; });
+      h += `<rect x="64" y="128" width="3" height="20" fill="#3a2a1c"/><path d="M65.5 104 L52 140 H79Z" fill="#1f3828"/><path d="M65.5 104 L58 122 q7.5 4 15 0Z M54 136 q11.5 5 23 0 l-2 -5 q-9.5 4 -19 0Z" fill="#e8edf5"/>`;
+      h += `<path d="M30 158 V140 q18 -10 40 -4 q26 -8 52 4 V158Z" fill="#eef2f8" opacity=".92"/>`;
+      [[36,9],[48,14],[60,7],[76,12],[92,16],[106,8],[116,11]].forEach(([x, l]) => {
+        h += `<path d="M${x - 2.5} 42 L${x} ${42 + l} L${x + 2.5} 42Z" fill="#dfe8f3" opacity=".85"/>`; });
     } else h += `<path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>`;
     $('#win').innerHTML = h;
   },

@@ -22,6 +22,7 @@ NLS.TAGS = {
   'germany':           'ドイツ',
   'austria':           'オーストリア',
   'chile':             'チリ',
+  'australia':         'オーストラリア',
   'usa':               'アメリカ',
   'newzealand':        'ニュージーランド',
   'japan':             '日本'

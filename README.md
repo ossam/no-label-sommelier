@@ -24,7 +24,7 @@
 2. `data/chapters.js` に章の設定を1つ足す
 3. `index.html` の `<script>` に2行足す
 4. `node tools/check-data.js` で点検する（ID の重複、タグの書き間違い、誤答の数、タグごとの問題数）
-5. 新しい月の窓の絵が要るときは `js/ui.js` の `drawWindow` に足す（いまは9月、10月、11月、12月）
+5. 新しい月の窓の絵が要るときは `js/ui.js` の `drawWindow` に足す（いまは9月、10月、11月、12月、1月）
 
 ## 章をまたぐ仕組み
 
@@ -44,6 +44,13 @@
 - 一杯を出したあとの見出しは、採点の言葉（正解・いい一杯など）ではなく客の表情をひと言で出す
 - 言葉の候補は `data/story/common.js` の `faces`。問題ごとに変えたいときは `okFace` / `ngFace` を書く
 - 物語の日の結末の見出しは `data/story/chNN.js` の `endings[].rank`
+
+## 店長が留守の夜
+
+- `data/chapters.js` の日に `alone:true` を書くと、その夜は店長に聞けず、店長の絵がたたんだエプロンになる（第5章の最後の営業日）
+- 開店前のひとことは `data/story/chNN.js` の `alone`。閉店後の店長の台詞のかわりは `data/story/common.js` の `dayEnd.alone`
+- 物語の日を店長なしにするときは `story.alone: true`
+- 留守の夜にも出る注文の台詞（ok / ng）には、店長を登場させない
 
 ## 物語の日の客が二人のとき
 
