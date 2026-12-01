@@ -109,6 +109,7 @@ const ui = NLS.ui = {
   },
   memo(m, head) { return `<div class="memo"><b>${head ?? esc(m.title)}</b>${esc(m.body)}</div>`; },
   buttons(list, attr) { return `<div class="opts">${list.map((t, i) => `<button data-${attr}="${i}">${esc(t)}</button>`).join('')}</div>`; },
-  mainButton(id, label) { return `<div class="opts"><button class="main" id="${id}">${esc(label)}</button></div>`; }
+  // 金色の「進む」ボタン。画面下の決まった場所に固定される（.dock）
+  mainButton(id, label) { return `<div class="dock"><div class="opts"><button class="main" id="${id}">${esc(label)}</button></div></div>`; }
 };
 })();
