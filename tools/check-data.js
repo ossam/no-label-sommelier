@@ -22,6 +22,12 @@ for (const q of QUESTIONS) {
   if ((q.wrong || []).includes(q.answer)) errors.push(`${at}: 誤答に正解が混じっている`);
   for (const k of ['who', 'say', 'answer', 'ok', 'ng']) if (!q[k]) errors.push(`${at}: ${k} がない`);
   if (!q.memo || !q.memo.title || !q.memo.body) errors.push(`${at}: memo { title, body } がない`);
+  // 値段と予算（data/prices.js）。ボトルの注文は、選択肢すべてに値段があり、予算は正解の値段以上
+  if (q.type === 'bottle' && !q.scene) {
+    for (const o of [q.answer, ...(q.wrong || [])]) if (ctx.NLS.priceOf(o) == null) errors.push(`${at}: 「${o}」の値段が data/prices.js にない`);
+    if (!(q.budget > 0)) errors.push(`${at}: budget（客の予算）がない`);
+    else if (q.budget < ctx.NLS.priceOf(q.answer)) errors.push(`${at}: 予算 ${q.budget} が正解の値段 ${ctx.NLS.priceOf(q.answer)} より安い`);
+  }
 }
 for (const c of CHAPTERS) {
   const s = STORIES[c.id];

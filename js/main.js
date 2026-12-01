@@ -24,14 +24,14 @@ const drawOrder = () => {
   const q = g.q;
   const R = NLS.COMMON.revisit;
   ui.view(`<div class="fade">${g.ret ? `<span class="tag">${esc(R[g.ret])}</span>` : ''}<p class="who">${esc(q.who)}</p><p class="say">「${esc(q.say)}」</p>
- <div class="opts">${g.opts.map((t, i) => `<button data-o="${i}" class="${g.out.includes(t) ? 'out' : ''}" ${g.out.includes(t) ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>
+ <div class="opts">${g.opts.map((t, i) => { const p = E.price(q, t); return `<button data-o="${i}" class="${g.out.includes(t) ? 'out' : ''}" ${g.out.includes(t) ? 'disabled' : ''}>${esc(t)}${p ? `<span class="price">${fmt(p)}</span>` : ''}</button>`; }).join('')}</div>
  <div class="row"><button class="ask" id="ask" ${E.canHint(g) ? '' : 'disabled style="opacity:.35"'}>店長に聞く（あと${D.hints}回）</button></div>
  ${g.hint ? `<p class="hint">店長「${esc(g.hint)}」</p>` : ''}</div>`);
   ui.box.querySelectorAll('[data-o]:not([disabled])').forEach(e => e.onclick = () => serve(D.sel, g.opts[+e.dataset.o]));
   const ab = $('#ask'); if (ab && !ab.disabled) ab.onclick = () => { E.useHint(D.sel); drawOrder(); };
 };
 const serve = (i, ans) => {
-  const { ok, q, g } = E.serve(i, ans);
+  const { ok, q, g, price, push } = E.serve(i, ans);
   const color = ui.glassColor(q, ok);
   if (q.type === 'bottle') ui.addGlass(i, color);
   drawGuests(); drawHud();
@@ -39,6 +39,7 @@ const serve = (i, ans) => {
   // 見出しは採点の言葉ではなく、客の表情をひと言で（問題に okFace / ngFace があればそちら）
   const F = NLS.COMMON.faces, face = (ok ? q.okFace : q.ngFace) || ui.pick(ok ? F.ok : F.ng);
   ui.openOv(`${pic}<div class="in">${g.ret && ok ? `<span class="tag">${esc(NLS.COMMON.revisit.ok)}</span>` : ''}<p class="rank ${ok ? 'ok' : ''}">${esc(face)}</p><p class="who">${esc(q.who)}</p><p class="say">${esc(ok ? q.ok : q.ng)}</p>
+ ${price ? `<p class="hint">一杯 ${fmt(price)}${push ? '　予算を超えていた（信用 −2）' : ''}</p>` : ''}${push ? `<p class="say dim">${esc(ui.pick(NLS.COMMON.push))}</p>` : ''}
  ${ok ? '' : `<p class="hint">${q.type === 'bottle' ? '出すべきだったのは' : 'こう答えればよかった'}：${esc(q.answer)}</p>`}${ui.memo(q.memo, '店長のメモ　' + esc(q.memo.title))}
  ${ui.mainButton('ovx', 'カウンターに戻る')}</div>`, () => { E.closeServe(i); ui.clearGlasses(); drawGuests(); idle(); });
   idle();
@@ -76,11 +77,13 @@ const startDay = () => {
 const endDay = () => {
   clearInterval(timer);
   const r = E.endDay(), d = r.day, C = NLS.COMMON.dayEnd;
+  // 売上より客の顔：押しつけた夜は店長が釘を刺す。安い一杯で笑わせた夜は、ときどきほめる
+  const word = d.push ? ui.pick(C.pushed) : d.cheap && Math.random() < .6 ? ui.pick(C.cheap) : '';
   ui.clearGuests(); bgm('makanai');
   E.save('day');
   ui.view(`<div class="fade"><span class="tag">閉店後・まかないの時間</span><p class="rank">${E.ch.month}月${r.date}日、閉店</p>
- <p class="hint">笑って帰った客 ${d.ok}　首をかしげた客 ${d.ng}　待ちきれずに帰った客 ${d.lost}　今夜の売上 ${fmt(d.yen)}</p>
- <p class="say">${esc(r.makanai)}</p>
+ <p class="hint">笑って帰った客 ${d.ok}　首をかしげた客 ${d.ng}　待ちきれずに帰った客 ${d.lost}${d.push ? `　予算を超えた一杯 ${d.push}` : ''}　今夜の売上 ${fmt(d.yen)}</p>
+ <p class="say">${esc(r.makanai)}</p>${word ? `<p class="say">${esc(word)}</p>` : ''}
  ${r.miss.length ? `<p class="hint">${esc(r.last ? C.missedLast : C.missed)}</p>${r.miss.map(q => `<div class="card"><h3>${esc(q.memo.title)}</h3><p>${q.type === 'bottle' ? '出すべきだったのは' : 'こう答えればよかった'}：${esc(q.answer)}<br>${esc(q.memo.body)}</p></div>`).join('')}` : `<p class="hint">${esc(C.clean)}</p>`}
  ${ui.mainButton('nx', r.last ? '物語の日へ' : '次の日へ')}</div>`);
   window.scrollTo({ top: 0 }); $('#nx').onclick = startDay;
@@ -125,11 +128,18 @@ const finale = () => {
   E.save('finale');
   drawShop(); ui.clearGuests(); ui.clearGlasses(); storyHud();
   ui.view(`<div class="fade"><span class="tag">第${E.ch.id}章　${esc(E.ch.title)}　おわり</span><p class="say">${esc(f.text)}</p>
- <p class="hint">信用 ${E.S.trust}　売上 ${fmt(E.S.yen)}</p>
+ <p class="hint">信用 ${E.S.trust}　売上 ${fmt(E.S.yen)}</p>${ledger()}
  ${next ? ui.mainButton('nx', `第${next.id}章「${next.title}」へ`) : ui.mainButton('re', '最初から遊ぶ')}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>`);
   window.scrollTo({ top: 0 });
   if (next) $('#nx').onclick = () => interlude(E.advanceChapter());
   else $('#re').onclick = () => { E.clearSave(); E.reset(); title(); };
+};
+
+// 章ごとの成績（売上と、客の顔）。値段で選ばなくなっていく様子が並ぶ
+const ledger = () => {
+  const S = E.S, rows = [...S.hist, { id: E.ch.id, ...S.cs, trust: S.trust - S.cs.trust0 }];
+  const row = h => `<p><b>第${h.id}章</b>　売上 ${fmt(h.yen)}　笑って帰った客 ${h.ok}　予算を超えた一杯 ${h.push}　¥1,200以下で笑わせた客 ${h.cheap}　信用 ${h.trust > 0 ? '+' : ''}${h.trust}</p>`;
+  return `<div class="card ledger"><h3>店の帳面</h3>${rows.map(row).join('')}</div>`;
 };
 
 // ── 章のあいだ：季節が変わり、店が少し育つ ──

@@ -11,10 +11,15 @@ const E = NLS.engine = {
   st: null,   // 物語の日の状態
   ch: null,   // 今の章の設定
 
-  reset() { this.S = { chapter: 1, day: 0, yen: 0, trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, rack: false, gold: false } }; this.D = null; this.st = null; this.setChapter(1); },
+  reset() { this.S = { chapter: 1, day: 0, yen: 0, trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, rack: false, gold: false }, cs: this.newStats(0), hist: [] }; this.D = null; this.st = null; this.setChapter(1); },
   setChapter(id) { this.S.chapter = id; this.ch = NLS.CHAPTERS.find(c => c.id === id); },
   nextChapter() { return NLS.CHAPTERS.find(c => c.id === this.ch.id + 1) || null; },
   story() { return NLS.STORIES[this.ch.id]; },
+  // 章ごとの成績。yen=売上、ok=笑って帰った客、push=予算を超えた外れを出した客、cheap=¥1,200以下の一杯で笑わせた客、trust0=章のはじめの信用
+  // hist には終わった章の成績が並ぶ（章の終わりの画面で、値段で選ばなくなっていく様子を見せる）
+  newStats(trust0) { return { yen: 0, ok: 0, push: 0, cheap: 0, trust0 }; },
+  // 一杯の値段（ボトルの注文だけ。客の質問に答える注文は値段なし）
+  price(q, ans) { return q.type === 'bottle' ? (NLS.priceOf(ans) || 0) : 0; },
 
   // ── 問題 ──
   questions() { return NLS.QUESTIONS.filter(q => q.chapter === this.ch.id); },
@@ -36,7 +41,7 @@ const E = NLS.engine = {
     const fresh = this.orders().filter(q => !used.has(q.id));
     this.D = {
       cfg, t: 0, next: 1.5, seats: [null, null, null, null, null], sel: null,
-      spawned: 0, ok: 0, ng: 0, lost: 0, yen: 0, hints: this.ch.hints, pause: false, miss: [],
+      spawned: 0, ok: 0, ng: 0, lost: 0, yen: 0, push: 0, cheap: 0, hints: this.ch.hints, pause: false, miss: [],
       // まちがえた客は翌日また来る（同じ注文で再挑戦）
       queue: S.miss.filter(q => !q.scene).slice(0, this.ch.revisitMax),
       // まだ見ていない注文を先に、見た注文はあとに
@@ -89,12 +94,16 @@ const E = NLS.engine = {
   select(i) { if (this.D.pause) return false; this.D.sel = i; return true; },
 
   // 客に出す。結果を返し、時間を止める（closeServe で再開）
+  // 出した一杯の値段は、外れでも売上になる（客は飲んで払う）。ただし笑っては帰らない
+  // 予算（q.budget）より高い外れは「押しつけ」：売上は跳ねるが、信用は −2
   serve(i, ans) {
-    const D = this.D, S = this.S, g = D.seats[i], q = g.q, ok = ans === q.answer;
+    const D = this.D, S = this.S, cs = S.cs, g = D.seats[i], q = g.q, ok = ans === q.answer;
+    const price = this.price(q, ans), push = !ok && q.budget != null && price > q.budget;
     g.served = true; g.face = ok ? 1 : -1; D.pause = true; D.sel = null;
-    if (ok) { const pay = q.type === 'bottle' ? this.ch.pay : 0; S.yen += pay; D.yen += pay; S.trust += 1; D.ok++; }
-    else { S.trust -= 1; D.ng++; D.miss.push(q); }
-    return { ok, q, g };
+    S.yen += price; D.yen += price; cs.yen += price;
+    if (ok) { S.trust += 1; D.ok++; cs.ok++; if (price && price <= 1200) { D.cheap++; cs.cheap++; } }
+    else { S.trust -= push ? 2 : 1; D.ng++; D.miss.push(q); if (push) { D.push++; cs.push++; } }
+    return { ok, q, g, price, push };
   },
   closeServe(i) { this.D.seats[i] = null; this.D.pause = false; },
 
@@ -145,6 +154,8 @@ const E = NLS.engine = {
   // 次の章へ進め、そこまでの信用で店を育てる。章のあいだの画面に出す内容を返す
   advanceChapter() {
     const S = this.S, next = this.nextChapter();
+    S.hist.push({ id: this.ch.id, ...S.cs, trust: S.trust - S.cs.trust0 });
+    S.cs = this.newStats(S.trust);
     this.setChapter(next.id); S.day = 0;
     const before = { ...S.shop }, got = NLS.SHOP.steps.filter(s => S.trust >= s.trust);
     S.shop = {
@@ -163,11 +174,13 @@ const E = NLS.engine = {
     this.reset(); const S = this.S;
     const before = NLS.QUESTIONS.filter(q => q.chapter < n && !q.scene);
     S.trust = 6 * (n - 1);
-    S.yen = NLS.CHAPTERS.filter(c => c.id < n).reduce((y, c) => y + c.pay * 8, 0);
+    S.yen = 15000 * (n - 1);
+    S.cs = this.newStats(S.trust);
     before.forEach(q => S.seen.add(q.id));
     S.miss = shuffle(before.filter(q => q.chapter === n - 1)).slice(0, 2);
     this.setChapter(n - 1);
-    return this.advanceChapter();
+    const r = this.advanceChapter(); S.hist = [];   // 試作の近道では、前の章の成績は残さない
+    return r;
   },
 
   // ── セーブ（ブラウザに保存） ──
@@ -190,6 +203,8 @@ const E = NLS.engine = {
     this.reset(); const S = this.S, x = d.S;
     this.setChapter(x.chapter);
     Object.assign(S, { day: x.day, yen: x.yen, trust: x.trust, shop: { ...S.shop, ...x.shop } });
+    // 値段の仕組みより前のセーブには cs / hist がない。そのときは今の信用から数え始める
+    S.cs = { ...this.newStats(x.trust), ...(x.cs || {}) }; S.hist = x.hist || [];
     S.miss = (x.miss || []).map(id => this.question(id)).filter(Boolean);
     S.seen = new Set((x.seen || []).filter(id => this.question(id)));
     return d.point;
