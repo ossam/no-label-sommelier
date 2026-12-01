@@ -16,5 +16,6 @@ NLS.CAST = {
   mamma:   { body:'#1d1a1c', hair:'#cfc8be', hairStyle:1, chain:true, skin:'#d9ae88' },      // ロザ（第8章。マルコの母。黒いワンピースに金の十字架）
   grandpa: { body:'#4a4038', hair:'#eceae4', hairStyle:2, glasses:true, skin:'#e0bc98' },    // 源三郎（第9章。白樺堂の祖父、明日で八十八）
   father:  { body:'#2e3440', hair:'#5a5550', hairStyle:2, skin:'#e4c09c' },                  // 隆（第9章。白樺堂の父。背広）
-  granddaughter: { body:'#c9d7e8', hair:'#2a1e16', hairStyle:1 }                             // 葵（第9章。白樺堂の孫娘、大学生）
+  granddaughter: { body:'#c9d7e8', hair:'#2a1e16', hairStyle:1 },                            // 葵（第9章。白樺堂の孫娘、大学生）
+  georgian:{ body:'#5a3a2a', hair:'#efece6', hairStyle:2, beard:true, skin:'#e6bf98' }       // ギオルギ（第10章。ジョージアの造り手、店長のパリ時代の友。白いひげ）
 };
