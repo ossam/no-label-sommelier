@@ -20,5 +20,6 @@ NLS.CAST = {
   georgian:{ body:'#5a3a2a', hair:'#efece6', hairStyle:2, beard:true, skin:'#e6bf98' },      // ギオルギ（第10章。ジョージアの造り手、店長のパリ時代の友。白いひげ）
   husband: { body:'#3b4250', hair:'#f0eee8', hairStyle:2, glasses:true, skin:'#e2bc98' },   // 塩沢さん（第11章。金婚式の夫）
   wife:    { body:'#a89ac8', hair:'#d8d4ce', hairStyle:1, pearl:true, skin:'#ecc8a6' },     // 塩沢さんの奥さん（第11章。藤色の着物）
-  maker:   { body:'#7a8a5a', hair:'#4a3626', hairStyle:1, skin:'#d8a882' }                  // 畑中律子（第11章。千曲川の造り手。日焼け）
+  maker:   { body:'#7a8a5a', hair:'#4a3626', hairStyle:1, skin:'#d8a882' },                 // 畑中律子（第11章。千曲川の造り手。日焼け）
+  natural: { body:'#c9a24a', hair:'#7a3e2a', hairStyle:0, skin:'#e2b48c' }                  // 湊（第11章。畑中さんの畑の端でナチュールを造る若い造り手。頭にタオル）
 };
