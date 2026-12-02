@@ -10,5 +10,6 @@ NLS.CAST = {
   sister2: { body:'#22201f', hair:'#5a3a24', hairStyle:1, pearl:true },                   // 妹（第3章の物語の客。喪服）
   critic:  { body:'#2c3038', hair:'#8d8781', hairStyle:2, glasses:true, scarf:true, skin:'#e2bc98' }, // 覆面の評論家（第4章の物語の客。白いマフラー）
   kuroda:  { body:'#151517', hair:'#6a4422', hairStyle:2, chain:true, shades:true, skin:'#e4b890' }, // 黒田（第5章の物語の客。黒い革、金の鎖、夜でもサングラス）
-  bandman: { body:'#3b3a3f', hair:'#2a2622', hairStyle:1, skin:'#e2b994' }                  // 田所（第6章の物語の客。元バンドマン。長めの髪、くたびれたダウン）
+  bandman: { body:'#3b3a3f', hair:'#2a2622', hairStyle:1, skin:'#e2b994' },                 // 田所（第6章の物語の客。元バンドマン。長めの髪、くたびれたダウン）
+  diplomat:{ body:'#6b5a44', hair:'#e4e0d8', hairStyle:2, scarf:true, skin:'#ecc9a8' }       // ジラール（第7章の物語の客。フランス人の元外交官。ツイード、白髪）
 };

@@ -93,6 +93,21 @@ NLS.CHAPTERS = [
     storyDate: 13,  // 大雪と停電の土曜日（元バンドマン。ヒロインが帰れなくなる）
     hints: 2,
     revisitMax: 2
+  },
+  {
+    id: 7,
+    title: 'フランス',
+    season: 'spring',
+    seasonLabel: '雪解け',
+    month: 3,
+    days: [
+      { date:9,  n:6, pat:45, gap:[5,9] },
+      { date:10, n:6, pat:43, gap:[5,9], heroine:true },
+      { date:11, n:7, pat:42, gap:[4,9] }
+    ],
+    storyDate: 13,  // 雪解けの土曜日（別荘を手放すフランス人の元外交官）
+    hints: 2,
+    revisitMax: 2
   }
 ];
 
