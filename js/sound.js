@@ -85,11 +85,12 @@ const draw = () => {
   btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.5" cy="17" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15" r="2.6" fill="currentColor"/>' +
     (on ? '' : '<line x1="3" y1="21" x2="21" y2="3" stroke="currentColor" stroke-width="2"/>') + '</svg>';
 };
-btn.onclick = () => {
+const toggle = () => {
   on = !on;
   try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {}
   draw(); unlock(); apply();
 };
+btn.onclick = toggle;
 draw();
 document.querySelector('#topbar').appendChild(btn);
 
@@ -98,5 +99,7 @@ NLS.sound = {
   // 場面を変える：'shop' / 'story' / 'makanai'
   play(name) { scene = name; apply(); },
   get on() { return on; },
+  // 音のオン・オフ（設定タブからも使う）
+  toggle,
 };
 })();
