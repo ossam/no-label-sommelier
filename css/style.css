@@ -65,6 +65,22 @@ button.out{opacity:.3;text-decoration:line-through}
 .tally .ok b{color:var(--ok)}.tally .ng b{color:#e36a7c}.tally .yen{grid-column:1/-1}.tally .yen b{color:var(--gold2)}
 .ovc .closed{padding:22px 20px 4px;text-align:center;background:radial-gradient(ellipse at 50% 0,#4a3a28,#1e1813 75%);border-bottom:1px solid var(--gold2)}
 .ovc .closed .rank{font-size:30px;color:var(--gold2);margin:4px 0 0}
+.howto-btn{border-color:var(--gold);text-align:center;color:var(--gold2);margin:6px 0 14px}.howto-btn b{font-family:"Shippori Mincho B1",serif;letter-spacing:.08em}
+.hx-top{padding:16px 20px 18px;background:radial-gradient(ellipse at 50% 0,#4a3a28,#1e1813 75%);border-bottom:1px solid var(--gold2)}
+.hx-dots{display:flex;gap:6px;justify-content:center;margin:-2px 0 12px}.hx-dots i{width:7px;height:7px;border-radius:50%;background:#4a4036}.hx-dots i.on{background:var(--gold2)}
+.hx-pic{min-height:150px;display:grid;place-items:center}
+.hx-shop{text-align:center;color:var(--gold2);font-family:"Shippori Mincho B1",serif}.hx-shop span{font-size:54px}.hx-shop p{margin:0;font-size:15px}
+.hx-bub{position:relative;width:140px;height:170px}.hx-bub .bub{left:70px;top:76px;cursor:default;animation:pulse 1.4s ease-in-out infinite}
+.hx-face{position:absolute;left:48px;top:84px;width:44px;height:44px;border-radius:50%;background:#e8c4a0;box-shadow:0 46px 0 6px #5a6b8c}
+.hx-tap{position:absolute;left:0;right:0;top:2px;margin:0;text-align:center;font-size:12px;color:var(--gold2)}
+@keyframes pulse{50%{transform:translate(-50%,-100%) scale(1.08)}}
+.hx-opts{width:100%;display:grid;gap:6px}
+.hx-opt{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:7px 12px;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.hx-opt .price{color:var(--gold);font-size:13px;white-space:nowrap}
+.hx-opt.warn{border-color:#a8404f}.hx-opt.out{opacity:.3;text-decoration:line-through}
+.hx-ask{border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:5px 12px;font-size:13px;justify-self:start}
+.hx-hint{margin:0;font-size:13px;color:var(--mute)}.hx-story{margin:0 0 4px;font-family:"Shippori Mincho B1",serif;font-size:15px}
+.hx-tally{width:100%;margin:0}.hx-tally b{font-size:22px}
 @media(max-width:520px){.scene{max-height:32vh}.say{font-size:17px;line-height:1.8}}
 /* 金色の「進む」ボタンは、文章の長さに関係なく毎回同じ場所（画面の下）に置く */
 .dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(640px,100%);z-index:10;padding:22px max(5vw,16px) calc(14px + env(safe-area-inset-bottom));background:linear-gradient(rgba(14,12,10,0),var(--bg) 40%)}

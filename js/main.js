@@ -173,17 +173,47 @@ const interlude = r => {
   $('#nx').onclick = () => prologue(0);
 };
 
+// ── 遊び方（はじめての人向け）。ページごとに、ゲームの部品の見本を小さく描く ──
+const HOWTO_KEY = 'nls-howto-seen';
+const howtoSeen = () => { try { return !!localStorage.getItem(HOWTO_KEY); } catch (e) { return false; } };
+const howtoPic = k => {
+  const opt = (t, p, cls = '') => `<div class="hx-opt ${cls}">${t}${p ? `<span class="price">${p}</span>` : ''}</div>`;
+  if (k === 'shop') return `<div class="hx-shop"><svg viewBox="0 0 40 60" width="46" height="68"><path d="M8 4 h24 q2 20 -12 26 q-14 -6 -12 -26z" fill="#8e1b2e" stroke="#e4cb93" stroke-width="1.5"/><path d="M8 4 h24" stroke="#e4cb93" stroke-width="1.5"/><rect x="19" y="30" width="2" height="20" fill="#e4cb93"/><rect x="11" y="50" width="18" height="2.5" rx="1" fill="#e4cb93"/></svg><p>カウンター5席<br>秋から一年</p></div>`;
+  if (k === 'bubble') return `<div class="hx-bub"><div class="bub">注文<i><b style="width:70%;background:#5fbf8a"></b></i></div><div class="hx-face"></div><p class="hx-tap">ここをタップ</p></div>`;
+  if (k === 'options') return `<div class="hx-opts">${opt('甲州（山梨・白）', '¥1,000')}${opt('シャブリ（ブルゴーニュ・白）', '¥1,600')}${opt('モンラッシェ（特級の白）', '¥30,000', 'warn')}</div>`;
+  if (k === 'ask') return `<div class="hx-opts">${opt('いちごやさくらんぼの香り', '')}${opt('カシスや杉の香り', '', 'out')}${opt('ライチやバラの香り', '', 'out')}<div class="hx-ask">店長に聞く（あと1回）</div><p class="hx-hint">店長「客の靴を見ろ。答えはだいたい足元にある」</p></div>`;
+  if (k === 'tally') return `<div class="tally hx-tally"><div class="ok"><small>笑って帰った客</small><b>6</b></div><div><small>首をかしげた客</small><b>1</b></div><div class="yen"><small>今夜の売上</small><b>¥8,400</b></div></div>`;
+  return `<div class="hx-opts"><p class="hx-story">「何か、元気が出るのください」</p>${opt('「好きな味は？」と聞く', '')}${opt('「何かあったの？」と聞く', '')}</div>`;
+};
+// done：最後のページのボタンを押したとき（はじめての「はじめる」なら、そのままプロローグへ）
+const howto = (done, i = 0) => {
+  const P = NLS.COMMON.howto, p = P[i], last = i === P.length - 1;
+  ui.openOv(`<div class="hx-top"><span class="tag">遊び方　${i + 1}/${P.length}</span><div class="hx-dots">${P.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+ <div class="hx-pic">${howtoPic(p.pic)}</div></div><div class="in"><p class="rank">${esc(p.head)}</p><p class="say">${esc(p.text)}</p>
+ <div class="row">${i ? '<button id="hxb" class="ask">戻る</button>' : ''}<button id="hxs" class="ask">${done ? '飛ばして、はじめる' : '閉じる'}</button></div>
+ ${ui.mainButton('ovx', last ? (done ? 'はじめる' : '閉じる') : '次へ')}</div>`, () => {
+    if (!last) return howto(done, i + 1);
+    try { localStorage.setItem(HOWTO_KEY, '1'); } catch (e) {}
+    done && done();
+  });
+  const close = () => { ui.ov.hidden = true; ui.ov.innerHTML = ''; try { localStorage.setItem(HOWTO_KEY, '1'); } catch (e) {} done && done(); };
+  $('#hxs').onclick = close;
+  if (i) $('#hxb').onclick = () => howto(done, i - 1);
+};
+
 // ── タイトルとプロローグ ──
 const title = () => {
   const t = NLS.COMMON.title, saved = E.loadSave();
   clearInterval(timer); E.reset(); bgm('shop'); drawShop(); ui.clearGuests(); ui.clearGlasses(); ui.hud('');
   const jumps = NLS.CHAPTERS.filter(c => c.id > 1).map(c => `<button data-j="${c.id}">第${c.id}章から試す（試作用：前の章まで信用+${6 * (c.id - 1)}、2人まちがえた状態）</button>`).join('');
   ui.view(`<div class="fade"><div class="titlebox"><p class="who">${esc(t.kicker)}</p><h1>${esc(t.name)}</h1></div><p class="dim">${t.lead.map(esc).join('<br>')}</p>
- <div class="card"><h3>遊び方</h3><p>${esc(t.howto)}</p></div>
+ <div class="opts"><button id="howto" class="howto-btn">はじめての方へ　<b>遊び方を見る</b></button></div>
  ${saved ? `<div class="card"><h3>続きのデータ</h3><p>${esc(savedLabel(saved))}</p><p class="hint">信用 ${saved.S.trust > 0 ? '+' : ''}${saved.S.trust}　売上 ${fmt(saved.S.yen)}</p></div>` : ''}
  ${ui.mainButton('go', saved ? '続きから' : 'はじめる')}
  <div class="opts" style="margin-top:8px">${saved ? '<button id="new">はじめから（続きのデータは消える）</button>' : ''}${jumps}</div><p class="note">${esc(t.note)}</p></div>`);
-  $('#go').onclick = () => saved ? resume(saved) : prologue(0);
+  // はじめての人は、「はじめる」の前に遊び方を見せる（一度見たら出さない）
+  $('#go').onclick = () => saved ? resume(saved) : howtoSeen() ? prologue(0) : howto(() => prologue(0));
+  $('#howto').onclick = () => howto(null);
   if (saved) $('#new').onclick = () => { E.clearSave(); E.reset(); prologue(0); };
   ui.box.querySelectorAll('[data-j]').forEach(b => b.onclick = () => interlude(E.jumpToChapter(+b.dataset.j)));
 };
