@@ -5,16 +5,18 @@ const NLS = window.NLS, E = NLS.engine, ui = NLS.ui, { $, esc, fmt } = ui;
 const bgm = name => NLS.sound && NLS.sound.play(name);
 let timer = null;
 
-const status = () => `<span>信用 ${E.S.trust > 0 ? '+' : ''}${E.S.trust}</span><span>売上 ${fmt(E.S.yen)}</span>`;
-const drawHud = () => ui.hud(`<span>${E.ch.month}月${E.date()}日　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
-const storyHud = () => ui.hud(`<span>${E.ch.month}月${E.ch.storyDate}日　物語の日</span>${status()}`);
+// 上の帯に出す数字。営業中は「今夜あと何人」も出す
+const status = () => `<span class="st ${E.S.trust > 0 ? 'up' : E.S.trust < 0 ? 'down' : ''}"><small>信用</small><b>${E.S.trust > 0 ? '+' : ''}${E.S.trust}</b></span><span class="st"><small>売上</small><b>${fmt(E.S.yen)}</b></span>`
+  + (E.D ? `<span class="st"><small>今夜の客</small><b>あと${E.remaining() + E.waiting()}人</b></span>` : '');
+const drawHud = () => ui.hud(`<span class="date">${E.ch.month}月${E.date()}日　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
+const storyHud = () => ui.hud(`<span class="date">${E.ch.month}月${E.ch.storyDate}日　物語の日</span>${status()}`);
 const patience = g => E.patience(g);
 const drawShop = () => { ui.dark(false); ui.drawStaff(!!(E.D && E.D.cfg.alone)); ui.drawShelf(E.S.shop); ui.drawWindow(E.ch.month); };
 const drawGuests = () => ui.drawGuests(E.D, patience, selectSeat);
 
 // ── 営業日 ──
 const idle = () => {
-  const waiting = E.waiting(), left = E.remaining();
+  const waiting = E.waiting(), left = E.remaining(); drawHud();
   ui.view(`<p class="say dim">${waiting ? '吹き出しをタップして、注文を聞く。' : '客を待っている。'}</p><p class="hint">今夜あと ${left + waiting} 人。${E.D.cfg.alone ? '今夜は店長がいない。' : `店長に聞けるのは、あと ${E.D.hints} 回。`}</p>`);
 };
 const selectSeat = i => { if (!E.select(i)) return; drawGuests(); drawOrder(); };
@@ -85,10 +87,15 @@ const endDay = () => {
   // 店長が留守の夜は、店長のひとことの代わりに、ひとりで帳面をつける
   const alone = d.cfg.alone, A = C.alone || {};
   const word = alone ? (d.push ? A.pushed : '') : d.push ? ui.pick(C.pushed) : d.cheap && Math.random() < .6 ? ui.pick(C.cheap) : '';
-  ui.clearGuests(); bgm('makanai');
+  ui.clearGuests(); bgm('makanai'); drawHud();
   E.save('day');
-  ui.view(`<div class="fade"><span class="tag">閉店後・まかないの時間</span><p class="rank">${E.ch.month}月${r.date}日、閉店</p>
- <p class="hint">笑って帰った客 ${d.ok}　首をかしげた客 ${d.ng}　待ちきれずに帰った客 ${d.lost}${d.push ? `　予算を超えた一杯 ${d.push}` : ''}　今夜の売上 ${fmt(d.yen)}</p>
+  // その夜の結果は、まずポップアップで大きく見せる（営業中の場面とのメリハリ）。閉じると、まかないの時間
+  const cell = (cls, label, n) => `<div class="${cls}"><small>${label}</small><b>${n}</b></div>`;
+  ui.openOv(`<div class="closed"><span class="tag">今夜の帳面</span><p class="rank">${E.ch.month}月${r.date}日、閉店</p></div><div class="in">
+ <div class="tally">${cell('ok', '笑って帰った客', d.ok)}${cell(d.ng ? 'ng' : '', '首をかしげた客', d.ng)}${cell('', '待ちきれずに帰った客', d.lost)}${cell(d.push ? 'ng' : '', '予算を超えた一杯', d.push)}${cell('yen', '今夜の売上', fmt(d.yen))}</div>
+ <p class="hint">信用 ${E.S.trust > 0 ? '+' : ''}${E.S.trust}　売上の合計 ${fmt(E.S.yen)}</p>
+ ${ui.mainButton('ovx', 'まかないの時間へ')}</div>`, () => window.scrollTo({ top: 0 }));
+  ui.view(`<div class="fade"><span class="tag">閉店後・まかないの時間</span>
  <p class="say">${esc(r.makanai)}</p>${word ? `<p class="say">${esc(word)}</p>` : ''}
  ${r.miss.length ? `<p class="hint">${esc(alone && A.missed ? A.missed : r.last ? C.missedLast : C.missed)}</p>${r.miss.map(q => `<div class="card"><h3>${esc(q.memo.title)}</h3><p>${q.type === 'bottle' ? '出すべきだったのは' : 'こう答えればよかった'}：${esc(q.answer)}<br>${esc(q.memo.body)}</p></div>`).join('')}` : `<p class="hint">${esc(alone && A.clean ? A.clean : C.clean)}</p>`}
  ${ui.mainButton('nx', r.last ? '物語の日へ' : '次の日へ')}</div>`);
@@ -154,7 +161,7 @@ const interlude = r => {
   const T = NLS.COMMON.shop, fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k]);
   E.save('chapter'); bgm('makanai');
   drawShop(); ui.clearGuests(); ui.clearGlasses();
-  ui.hud(`<span>${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
+  ui.hud(`<span class="date">${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
   const lines = [r.added ? fill(T.shelf, { t: r.trust, n: r.added }) : fill(T.none, { t: r.trust })];
   if (r.rack) lines.push(T.rack);
   if (r.gold) lines.push(T.gold);
@@ -166,17 +173,47 @@ const interlude = r => {
   $('#nx').onclick = () => prologue(0);
 };
 
+// ── 遊び方（はじめての人向け）。ページごとに、ゲームの部品の見本を小さく描く ──
+const HOWTO_KEY = 'nls-howto-seen';
+const howtoSeen = () => { try { return !!localStorage.getItem(HOWTO_KEY); } catch (e) { return false; } };
+const howtoPic = k => {
+  const opt = (t, p, cls = '') => `<div class="hx-opt ${cls}">${t}${p ? `<span class="price">${p}</span>` : ''}</div>`;
+  if (k === 'shop') return `<div class="hx-shop"><svg viewBox="0 0 40 60" width="46" height="68"><path d="M8 4 h24 q2 20 -12 26 q-14 -6 -12 -26z" fill="#8e1b2e" stroke="#e4cb93" stroke-width="1.5"/><path d="M8 4 h24" stroke="#e4cb93" stroke-width="1.5"/><rect x="19" y="30" width="2" height="20" fill="#e4cb93"/><rect x="11" y="50" width="18" height="2.5" rx="1" fill="#e4cb93"/></svg><p>カウンター5席<br>秋から一年</p></div>`;
+  if (k === 'bubble') return `<div class="hx-bub"><div class="bub">注文<i><b style="width:70%;background:#5fbf8a"></b></i></div><div class="hx-face"></div><p class="hx-tap">ここをタップ</p></div>`;
+  if (k === 'options') return `<div class="hx-opts">${opt('甲州（山梨・白）', '¥1,000')}${opt('シャブリ（ブルゴーニュ・白）', '¥1,600')}${opt('モンラッシェ（特級の白）', '¥30,000', 'warn')}</div>`;
+  if (k === 'ask') return `<div class="hx-opts">${opt('いちごやさくらんぼの香り', '')}${opt('カシスや杉の香り', '', 'out')}${opt('ライチやバラの香り', '', 'out')}<div class="hx-ask">店長に聞く（あと1回）</div><p class="hx-hint">店長「客の靴を見ろ。答えはだいたい足元にある」</p></div>`;
+  if (k === 'tally') return `<div class="tally hx-tally"><div class="ok"><small>笑って帰った客</small><b>6</b></div><div><small>首をかしげた客</small><b>1</b></div><div class="yen"><small>今夜の売上</small><b>¥8,400</b></div></div>`;
+  return `<div class="hx-opts"><p class="hx-story">「何か、元気が出るのください」</p>${opt('「好きな味は？」と聞く', '')}${opt('「何かあったの？」と聞く', '')}</div>`;
+};
+// done：最後のページのボタンを押したとき（はじめての「はじめる」なら、そのままプロローグへ）
+const howto = (done, i = 0) => {
+  const P = NLS.COMMON.howto, p = P[i], last = i === P.length - 1;
+  ui.openOv(`<div class="hx-top"><span class="tag">遊び方　${i + 1}/${P.length}</span><div class="hx-dots">${P.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+ <div class="hx-pic">${howtoPic(p.pic)}</div></div><div class="in"><p class="rank">${esc(p.head)}</p><p class="say">${esc(p.text)}</p>
+ <div class="row">${i ? '<button id="hxb" class="ask">戻る</button>' : ''}<button id="hxs" class="ask">${done ? '飛ばして、はじめる' : '閉じる'}</button></div>
+ ${ui.mainButton('ovx', last ? (done ? 'はじめる' : '閉じる') : '次へ')}</div>`, () => {
+    if (!last) return howto(done, i + 1);
+    try { localStorage.setItem(HOWTO_KEY, '1'); } catch (e) {}
+    done && done();
+  });
+  const close = () => { ui.ov.hidden = true; ui.ov.innerHTML = ''; try { localStorage.setItem(HOWTO_KEY, '1'); } catch (e) {} done && done(); };
+  $('#hxs').onclick = close;
+  if (i) $('#hxb').onclick = () => howto(done, i - 1);
+};
+
 // ── タイトルとプロローグ ──
 const title = () => {
   const t = NLS.COMMON.title, saved = E.loadSave();
   clearInterval(timer); E.reset(); bgm('shop'); drawShop(); ui.clearGuests(); ui.clearGlasses(); ui.hud('');
   const jumps = NLS.CHAPTERS.filter(c => c.id > 1).map(c => `<button data-j="${c.id}">第${c.id}章から試す（試作用：前の章まで信用+${6 * (c.id - 1)}、2人まちがえた状態）</button>`).join('');
   ui.view(`<div class="fade"><div class="titlebox"><p class="who">${esc(t.kicker)}</p><h1>${esc(t.name)}</h1></div><p class="dim">${t.lead.map(esc).join('<br>')}</p>
- <div class="card"><h3>遊び方</h3><p>${esc(t.howto)}</p></div>
+ <div class="opts"><button id="howto" class="howto-btn">はじめての方へ　<b>遊び方を見る</b></button></div>
  ${saved ? `<div class="card"><h3>続きのデータ</h3><p>${esc(savedLabel(saved))}</p><p class="hint">信用 ${saved.S.trust > 0 ? '+' : ''}${saved.S.trust}　売上 ${fmt(saved.S.yen)}</p></div>` : ''}
  ${ui.mainButton('go', saved ? '続きから' : 'はじめる')}
  <div class="opts" style="margin-top:8px">${saved ? '<button id="new">はじめから（続きのデータは消える）</button>' : ''}${jumps}</div><p class="note">${esc(t.note)}</p></div>`);
-  $('#go').onclick = () => saved ? resume(saved) : prologue(0);
+  // はじめての人は、「はじめる」の前に遊び方を見せる（一度見たら出さない）
+  $('#go').onclick = () => saved ? resume(saved) : howtoSeen() ? prologue(0) : howto(() => prologue(0));
+  $('#howto').onclick = () => howto(null);
   if (saved) $('#new').onclick = () => { E.clearSave(); E.reset(); prologue(0); };
   ui.box.querySelectorAll('[data-j]').forEach(b => b.onclick = () => interlude(E.jumpToChapter(+b.dataset.j)));
 };
@@ -195,7 +232,7 @@ const resume = d => {
   if (point === 'finale') return finale();
   // 閉店後から：次の日（最後の営業日のあとなら物語の日）へ
   bgm('makanai');
-  ui.hud(`<span>${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
+  ui.hud(`<span class="date">${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
   ui.view(`<div class="fade"><span class="tag">続きから</span><p class="say">${esc(NLS.COMMON.resume)}</p>${ui.mainButton('nx', E.isLastDay() ? '物語の日へ' : '次の日へ')}</div>`);
   $('#nx').onclick = startDay;
 };

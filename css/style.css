@@ -9,11 +9,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Goth
 .wrap{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 .scene{position:relative;aspect-ratio:16/10;max-height:36vh;width:100%;overflow:hidden;border-bottom:3px double var(--gold)}
 .scene svg{position:absolute;inset:0;width:100%;height:100%}
-.hud{position:absolute;top:8px;left:10px;right:52px;display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
-.snd{position:absolute;top:6px;right:8px;width:36px;height:36px;min-height:0;padding:7px;border-radius:50%;background:rgba(14,12,10,.94);border:1px solid var(--gold);color:var(--gold2);display:grid;place-items:center;z-index:2}
+.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px max(3vw,10px) 9px;background:linear-gradient(#211b15,#15110d);border-bottom:1px solid var(--gold)}
+.hud{flex:1;display:flex;flex-wrap:wrap;align-items:stretch;gap:6px 8px}
+.hud .date{flex-basis:100%;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:15px;color:var(--gold2);letter-spacing:.06em;line-height:1.4}
+.hud .st{display:flex;flex-direction:column;justify-content:center;min-width:76px;padding:3px 12px 4px;border:1px solid rgba(201,164,92,.55);border-radius:8px;background:rgba(0,0,0,.35);line-height:1.2}
+.hud .st small{font-size:11px;color:var(--mute);letter-spacing:.08em}
+.hud .st b{font-size:19px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.hud .st.up b{color:var(--ok)}.hud .st.down b{color:#e36a7c}
+.snd{position:relative;flex:none;align-self:flex-start;width:36px;height:36px;min-height:0;padding:7px;border-radius:50%;background:rgba(14,12,10,.94);border:1px solid var(--gold);color:var(--gold2);display:grid;place-items:center;z-index:2}
 .snd svg{width:20px;height:20px;display:block}.snd.off{color:var(--mute);border-color:var(--line)}
 .snd::before{content:"";position:absolute;inset:-6px}
-.hud span{background:rgba(14,12,10,.82);border:1px solid var(--gold);color:var(--gold2);padding:2px 10px;border-radius:99px;white-space:nowrap}
 .bub{position:absolute;transform:translate(-50%,-100%);background:#1c1a17;color:var(--gold2);border:1px solid var(--gold);border-radius:12px;padding:3px 10px 5px;font-size:13px;font-weight:700;min-height:0;cursor:pointer;line-height:1.3;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);font-family:"Shippori Mincho B1",serif;letter-spacing:.1em}
 .bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#1c1a17;border-bottom:0}
 .bub i{display:block;height:4px;border-radius:2px;background:#4a453c;margin-top:3px;overflow:hidden}.bub i b{display:block;height:100%}
@@ -53,6 +58,29 @@ button.out{opacity:.3;text-decoration:line-through}
 .ovc .in{padding:16px 20px 0}
 .paused{position:absolute;top:14px;left:16px;font-size:12px;color:#16120e;border:1px solid var(--gold2);border-radius:99px;padding:1px 10px;background:var(--gold)}
 @keyframes pop{from{opacity:0}to{opacity:1}}
+.tally{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0 6px}
+.tally div{border:1px solid var(--line);border-radius:8px;background:#120f0c;padding:8px 12px;line-height:1.25}
+.tally small{display:block;font-size:12px;color:var(--mute)}
+.tally b{font-size:26px;font-family:"Shippori Mincho B1",serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.tally .ok b{color:var(--ok)}.tally .ng b{color:#e36a7c}.tally .yen{grid-column:1/-1}.tally .yen b{color:var(--gold2)}
+.ovc .closed{padding:22px 20px 4px;text-align:center;background:radial-gradient(ellipse at 50% 0,#4a3a28,#1e1813 75%);border-bottom:1px solid var(--gold2)}
+.ovc .closed .rank{font-size:30px;color:var(--gold2);margin:4px 0 0}
+.howto-btn{border-color:var(--gold);text-align:center;color:var(--gold2);margin:6px 0 14px}.howto-btn b{font-family:"Shippori Mincho B1",serif;letter-spacing:.08em}
+.hx-top{padding:16px 20px 18px;background:radial-gradient(ellipse at 50% 0,#4a3a28,#1e1813 75%);border-bottom:1px solid var(--gold2)}
+.hx-dots{display:flex;gap:6px;justify-content:center;margin:-2px 0 12px}.hx-dots i{width:7px;height:7px;border-radius:50%;background:#4a4036}.hx-dots i.on{background:var(--gold2)}
+.hx-pic{min-height:150px;display:grid;place-items:center}
+.hx-shop{text-align:center;color:var(--gold2);font-family:"Shippori Mincho B1",serif}.hx-shop span{font-size:54px}.hx-shop p{margin:0;font-size:15px}
+.hx-bub{position:relative;width:140px;height:170px}.hx-bub .bub{left:70px;top:76px;cursor:default;animation:pulse 1.4s ease-in-out infinite}
+.hx-face{position:absolute;left:48px;top:84px;width:44px;height:44px;border-radius:50%;background:#e8c4a0;box-shadow:0 46px 0 6px #5a6b8c}
+.hx-tap{position:absolute;left:0;right:0;top:2px;margin:0;text-align:center;font-size:12px;color:var(--gold2)}
+@keyframes pulse{50%{transform:translate(-50%,-100%) scale(1.08)}}
+.hx-opts{width:100%;display:grid;gap:6px}
+.hx-opt{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:7px 12px;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.hx-opt .price{color:var(--gold);font-size:13px;white-space:nowrap}
+.hx-opt.warn{border-color:#a8404f}.hx-opt.out{opacity:.3;text-decoration:line-through}
+.hx-ask{border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:5px 12px;font-size:13px;justify-self:start}
+.hx-hint{margin:0;font-size:13px;color:var(--mute)}.hx-story{margin:0 0 4px;font-family:"Shippori Mincho B1",serif;font-size:15px}
+.hx-tally{width:100%;margin:0}.hx-tally b{font-size:22px}
 @media(max-width:520px){.scene{max-height:32vh}.say{font-size:17px;line-height:1.8}}
 /* 金色の「進む」ボタンは、文章の長さに関係なく毎回同じ場所（画面の下）に置く */
 .dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(640px,100%);z-index:10;padding:22px max(5vw,16px) calc(14px + env(safe-area-inset-bottom));background:linear-gradient(rgba(14,12,10,0),var(--bg) 40%)}
