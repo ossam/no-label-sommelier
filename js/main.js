@@ -5,16 +5,18 @@ const NLS = window.NLS, E = NLS.engine, ui = NLS.ui, { $, esc, fmt } = ui;
 const bgm = name => NLS.sound && NLS.sound.play(name);
 let timer = null;
 
-const status = () => `<span>信用 ${E.S.trust > 0 ? '+' : ''}${E.S.trust}</span><span>売上 ${fmt(E.S.yen)}</span>`;
-const drawHud = () => ui.hud(`<span>${E.ch.month}月${E.date()}日　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
-const storyHud = () => ui.hud(`<span>${E.ch.month}月${E.ch.storyDate}日　物語の日</span>${status()}`);
+// 上の帯に出す数字。営業中は「今夜あと何人」も出す
+const status = () => `<span class="st ${E.S.trust > 0 ? 'up' : E.S.trust < 0 ? 'down' : ''}"><small>信用</small><b>${E.S.trust > 0 ? '+' : ''}${E.S.trust}</b></span><span class="st"><small>売上</small><b>${fmt(E.S.yen)}</b></span>`
+  + (E.D ? `<span class="st"><small>今夜の客</small><b>あと${E.remaining() + E.waiting()}人</b></span>` : '');
+const drawHud = () => ui.hud(`<span class="date">${E.ch.month}月${E.date()}日　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
+const storyHud = () => ui.hud(`<span class="date">${E.ch.month}月${E.ch.storyDate}日　物語の日</span>${status()}`);
 const patience = g => E.patience(g);
 const drawShop = () => { ui.dark(false); ui.drawStaff(!!(E.D && E.D.cfg.alone)); ui.drawShelf(E.S.shop); ui.drawWindow(E.ch.month); };
 const drawGuests = () => ui.drawGuests(E.D, patience, selectSeat);
 
 // ── 営業日 ──
 const idle = () => {
-  const waiting = E.waiting(), left = E.remaining();
+  const waiting = E.waiting(), left = E.remaining(); drawHud();
   ui.view(`<p class="say dim">${waiting ? '吹き出しをタップして、注文を聞く。' : '客を待っている。'}</p><p class="hint">今夜あと ${left + waiting} 人。${E.D.cfg.alone ? '今夜は店長がいない。' : `店長に聞けるのは、あと ${E.D.hints} 回。`}</p>`);
 };
 const selectSeat = i => { if (!E.select(i)) return; drawGuests(); drawOrder(); };
@@ -85,10 +87,15 @@ const endDay = () => {
   // 店長が留守の夜は、店長のひとことの代わりに、ひとりで帳面をつける
   const alone = d.cfg.alone, A = C.alone || {};
   const word = alone ? (d.push ? A.pushed : '') : d.push ? ui.pick(C.pushed) : d.cheap && Math.random() < .6 ? ui.pick(C.cheap) : '';
-  ui.clearGuests(); bgm('makanai');
+  ui.clearGuests(); bgm('makanai'); drawHud();
   E.save('day');
-  ui.view(`<div class="fade"><span class="tag">閉店後・まかないの時間</span><p class="rank">${E.ch.month}月${r.date}日、閉店</p>
- <p class="hint">笑って帰った客 ${d.ok}　首をかしげた客 ${d.ng}　待ちきれずに帰った客 ${d.lost}${d.push ? `　予算を超えた一杯 ${d.push}` : ''}　今夜の売上 ${fmt(d.yen)}</p>
+  // その夜の結果は、まずポップアップで大きく見せる（営業中の場面とのメリハリ）。閉じると、まかないの時間
+  const cell = (cls, label, n) => `<div class="${cls}"><small>${label}</small><b>${n}</b></div>`;
+  ui.openOv(`<div class="closed"><span class="tag">今夜の帳面</span><p class="rank">${E.ch.month}月${r.date}日、閉店</p></div><div class="in">
+ <div class="tally">${cell('ok', '笑って帰った客', d.ok)}${cell(d.ng ? 'ng' : '', '首をかしげた客', d.ng)}${cell('', '待ちきれずに帰った客', d.lost)}${cell(d.push ? 'ng' : '', '予算を超えた一杯', d.push)}${cell('yen', '今夜の売上', fmt(d.yen))}</div>
+ <p class="hint">信用 ${E.S.trust > 0 ? '+' : ''}${E.S.trust}　売上の合計 ${fmt(E.S.yen)}</p>
+ ${ui.mainButton('ovx', 'まかないの時間へ')}</div>`, () => window.scrollTo({ top: 0 }));
+  ui.view(`<div class="fade"><span class="tag">閉店後・まかないの時間</span>
  <p class="say">${esc(r.makanai)}</p>${word ? `<p class="say">${esc(word)}</p>` : ''}
  ${r.miss.length ? `<p class="hint">${esc(alone && A.missed ? A.missed : r.last ? C.missedLast : C.missed)}</p>${r.miss.map(q => `<div class="card"><h3>${esc(q.memo.title)}</h3><p>${q.type === 'bottle' ? '出すべきだったのは' : 'こう答えればよかった'}：${esc(q.answer)}<br>${esc(q.memo.body)}</p></div>`).join('')}` : `<p class="hint">${esc(alone && A.clean ? A.clean : C.clean)}</p>`}
  ${ui.mainButton('nx', r.last ? '物語の日へ' : '次の日へ')}</div>`);
@@ -154,7 +161,7 @@ const interlude = r => {
   const T = NLS.COMMON.shop, fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k]);
   E.save('chapter'); bgm('makanai');
   drawShop(); ui.clearGuests(); ui.clearGlasses();
-  ui.hud(`<span>${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
+  ui.hud(`<span class="date">${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
   const lines = [r.added ? fill(T.shelf, { t: r.trust, n: r.added }) : fill(T.none, { t: r.trust })];
   if (r.rack) lines.push(T.rack);
   if (r.gold) lines.push(T.gold);
@@ -195,7 +202,7 @@ const resume = d => {
   if (point === 'finale') return finale();
   // 閉店後から：次の日（最後の営業日のあとなら物語の日）へ
   bgm('makanai');
-  ui.hud(`<span>${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
+  ui.hud(`<span class="date">${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
   ui.view(`<div class="fade"><span class="tag">続きから</span><p class="say">${esc(NLS.COMMON.resume)}</p>${ui.mainButton('nx', E.isLastDay() ? '物語の日へ' : '次の日へ')}</div>`);
   $('#nx').onclick = startDay;
 };

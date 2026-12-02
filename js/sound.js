@@ -91,7 +91,7 @@ btn.onclick = () => {
   draw(); unlock(); apply();
 };
 draw();
-document.querySelector('#scene').appendChild(btn);
+document.querySelector('#topbar').appendChild(btn);
 
 NLS.sound = {
   TRACKS,
