@@ -123,6 +123,21 @@ NLS.CHAPTERS = [
     storyDate: 17,  // 貸し切りの土曜日（イタリア人シェフと、シチリアから来た母）
     hints: 2,
     revisitMax: 2
+  },
+  {
+    id: 9,
+    title: 'スペイン、ポルトガル',
+    season: 'spring',
+    seasonLabel: '新緑',
+    month: 5,
+    days: [
+      { date:11, n:7, pat:42, gap:[4,8] },
+      { date:12, n:7, pat:41, gap:[4,8], heroine:true },
+      { date:13, n:7, pat:40, gap:[4,8] }
+    ],
+    storyDate: 15,  // 雨上がりの土曜日（和菓子屋・白樺堂の三世代）。その夜、主人公が店長を試す
+    hints: 2,
+    revisitMax: 2
   }
 ];
 

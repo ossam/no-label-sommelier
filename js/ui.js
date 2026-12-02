@@ -56,7 +56,7 @@ const ui = NLS.ui = {
   },
   // 窓の外。月ごとに季節を描く（いまは9月〜2月）
   drawWindow(month) {
-    const sky = { 1: '#141b2e', 2: '#2a2f3d', 3: '#25304e', 4: '#283a5c', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
+    const sky = { 1: '#141b2e', 2: '#2a2f3d', 3: '#25304e', 4: '#283a5c', 5: '#24365a', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
     let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month === 2 ? .12 : month >= 11 ? .6 : .85}"/>`;
     if (month === 10) {
       [[44,140,16,'#b8432a'],[72,132,20,'#d79a2e'],[102,142,15,'#9c2f22']].forEach(([x, y, r, c]) => {
@@ -106,6 +106,13 @@ const ui = NLS.ui = {
       h += `<path d="M30 158 V150 q30 -6 46 -2 q24 -4 46 0 V158Z" fill="#5f8a4e" opacity=".85"/>`;
       [[36,70],[100,80],[112,126],[40,134],[92,140],[108,60]].forEach(([x, y], i) => {
         h += `<ellipse cx="${x}" cy="${y}" rx="2.2" ry="1.3" fill="#f6d3dc" transform="rotate(${i * 50} ${x} ${y})"/>`; });
+    } else if (month === 5) {
+      // 新緑：若葉の落葉松、雨上がりのしずく、ライラックの花
+      [[48,1],[96,.85]].forEach(([x, k]) => { const t = 98 + (1 - k) * 26;
+        h += `<rect x="${x - 2}" y="140" width="4" height="18" fill="#4a3a2c"/><path d="M${x} ${t} L${x - 16 * k} 144 H${x + 16 * k}Z" fill="#8cc06a"/><path d="M${x} ${t + 12} L${x - 11 * k} ${t + 34 * k} H${x + 11 * k}Z" fill="#a6d47e" opacity=".8"/>`; });
+      h += `<path d="M30 158 V150 q30 -6 46 -2 q24 -4 46 0 V158Z" fill="#5f8a4e" opacity=".9"/>`;
+      [[72,140],[78,134],[68,132],[75,128]].forEach(([x, y]) => { h += `<circle cx="${x}" cy="${y}" r="3" fill="#b89ad6"/>`; });
+      [[40,60],[62,76],[110,66],[86,52]].forEach(([x, y]) => { h += `<path d="M${x} ${y} q-1.6 3 0 4 q1.6 -1 0 -4z" fill="#cfe0f5" opacity=".7"/>`; });
     } else h += `<path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>`;
     $('#win').innerHTML = h;
   },
@@ -133,9 +140,9 @@ const ui = NLS.ui = {
     bubs.querySelectorAll('[data-s]').forEach(e => { const g = D.seats[+e.dataset.s]; if (!g) return;
       const left = patience(g), i = e.querySelector('b'); i.style.width = (left*100).toFixed(0) + '%'; i.style.background = barColor(left); });
   },
-  // 物語の日：一人なら真ん中の席に、二人なら真ん中の二席に。looks は見た目の配列
+  // 物語の日：一人なら真ん中の席に、二人なら真ん中の二席に、三人なら並べて（第9章）。looks は見た目の配列
   drawStoryGuests(looks, face) {
-    const xs = looks.length === 1 ? [320] : [262, 378];
+    const xs = looks.length === 1 ? [320] : looks.length === 2 ? [262, 378] : [204, 320, 436];
     $('#guests').innerHTML = looks.map((l, i) => stool(xs[i]) + person(xs[i], 300, { ...l, face })).join(''); bubs.innerHTML = '';
   },
 
@@ -146,7 +153,7 @@ const ui = NLS.ui = {
   // 物語の日：真ん中の客の両脇にグラスを並べる（ブラインドテイスティングなど）
   // xs を渡すと、その位置に置く（二人の客のときなど）
   storyGlasses(colors, xs) {
-    xs = xs || (colors.length === 1 ? [372] : [252, 372]);
+    xs = xs || (colors.length === 1 ? [372] : [252, 372]);   // 三つ以上は story.glassX で位置を決める
     $('#glasses').innerHTML = colors.map((c, i) => `<path d="M${xs[i]} 238 h16 l-3 12 q-5 4 -10 0z" fill="${c}" stroke="#b9b2a6" stroke-width="1.2"/><rect x="${xs[i] + 7}" y="250" width="2" height="4" fill="#cfd6e6"/>`).join('');
   },
   glassColor(q, ok) { return ok ? wcol(q) : '#9a9088'; },

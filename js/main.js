@@ -9,10 +9,16 @@ let timer = null;
 const status = () => `<span class="st ${E.S.trust > 0 ? 'up' : E.S.trust < 0 ? 'down' : ''}"><small>信用</small><b>${E.S.trust > 0 ? '+' : ''}${E.S.trust}</b></span><span class="st"><small>売上</small><b>${fmt(E.S.yen)}</b></span>`
   + (E.D ? `<span class="st"><small>今夜の客</small><b>あと${E.remaining() + E.waiting()}人</b></span>` : '');
 const drawHud = () => ui.hud(`<span class="date">${E.ch.month}月${E.date()}日　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
-const storyHud = () => ui.hud(`<span class="date">${E.ch.month}月${E.ch.storyDate}日　物語の日</span>${status()}`);
+const storyHud = () => quiet(true) || ui.hud(`<span class="date">${E.ch.month}月${E.ch.storyDate}日　物語の日</span>${status()}`);
 const patience = g => E.patience(g);
-const drawShop = () => { ui.dark(false); ui.drawStaff(!!(E.D && E.D.cfg.alone)); ui.drawShelf(E.S.shop); ui.drawWindow(E.ch.month); };
+const drawShop = () => { quiet(false); ui.dark(false); ui.drawStaff(!!(E.D && E.D.cfg.alone)); ui.drawShelf(E.S.shop); ui.drawWindow(E.ch.month); };
 const drawGuests = () => ui.drawGuests(E.D, patience, selectSeat);
+
+// 「あとで復習する」ボタン（押すと復習ノートに入る・外れる）。押したときの処理は下の「画面下のタブ」
+const markLabel = on => on ? '★ 復習ノートに入っています' : '☆ あとで復習する';
+const markBtn = id => { const on = NLS.notes.has(id); return `<button class="mark ${on ? 'on' : ''}" data-mark="${esc(id)}" aria-pressed="${on}">${markLabel(on)}</button>`; };
+// 物語の日は、下のタブを控えめにする（細く、うすく）
+const quiet = on => { document.body.classList.toggle('quiet', on); };
 
 // ── 営業日 ──
 const idle = () => {
@@ -34,6 +40,7 @@ const drawOrder = () => {
 };
 const serve = (i, ans) => {
   const { ok, q, g, price, push } = E.serve(i, ans);
+  NLS.notes.answered(q.id, ok);
   const color = ui.glassColor(q, ok);
   if (q.type === 'bottle') ui.addGlass(i, color);
   drawGuests(); drawHud();
@@ -42,7 +49,7 @@ const serve = (i, ans) => {
   const F = NLS.COMMON.faces, face = (ok ? q.okFace : q.ngFace) || ui.pick(ok ? F.ok : F.ng);
   ui.openOv(`${pic}<div class="in">${g.ret && ok ? `<span class="tag">${esc(NLS.COMMON.revisit.ok)}</span>` : ''}<p class="rank ${ok ? 'ok' : ''}">${esc(face)}</p><p class="who">${esc(q.who)}</p><p class="say">${esc(ok ? q.ok : q.ng)}</p>
  ${price ? `<p class="hint">一杯 ${fmt(price)}${push ? '　予算を超えていた（信用 −2）' : ''}</p>` : ''}${push ? `<p class="say dim">${esc(ui.pick(NLS.COMMON.push))}</p>` : ''}
- ${ok ? '' : `<p class="hint">${q.type === 'bottle' ? '出すべきだったのは' : 'こう答えればよかった'}：${esc(q.answer)}</p>`}${ui.memo(q.memo, '店長のメモ　' + esc(q.memo.title))}
+ ${ok ? '' : `<p class="hint">${q.type === 'bottle' ? '出すべきだったのは' : 'こう答えればよかった'}：${esc(q.answer)}</p>`}${ui.memo(q.memo, '店長のメモ　' + esc(q.memo.title))}${markBtn(q.id)}
  ${ui.mainButton('ovx', 'カウンターに戻る')}</div>`, () => { E.closeServe(i); ui.clearGlasses(); drawGuests(); idle(); });
   idle();
 };
@@ -52,8 +59,8 @@ const heroine = () => {
   const pic = f => ui.closeup(her, f, { inner: '<circle cx="190" cy="152" r="3" fill="#d8b46a"/>', label: '時間が止まる' });
   ui.openOv(`${pic(0)}<div class="in"><p class="who">${esc(q.who)}</p><p class="say">${esc(q.say)}</p>${ui.buttons(opts, 'h')}</div>`);
   ui.ov.querySelectorAll('[data-h]').forEach(e => e.onclick = () => {
-    const ok = E.heroineAnswer(opts[+e.dataset.h]); drawHud();
-    ui.openOv(`${pic(ok ? 0 : -1)}<div class="in"><p class="say">${esc(ok ? q.ok : q.ng)}</p>${ui.memo(q.memo)}${ui.mainButton('ovx', 'カウンターに戻る')}</div>`,
+    const ok = E.heroineAnswer(opts[+e.dataset.h]); drawHud(); NLS.notes.answered(q.id, ok);
+    ui.openOv(`${pic(ok ? 0 : -1)}<div class="in"><p class="say">${esc(ok ? q.ok : q.ng)}</p>${ui.memo(q.memo)}${markBtn(q.id)}${ui.mainButton('ovx', 'カウンターに戻る')}</div>`,
       () => { E.resume(); idle(); });
   });
 };
@@ -97,7 +104,7 @@ const endDay = () => {
  ${ui.mainButton('ovx', 'まかないの時間へ')}</div>`, () => window.scrollTo({ top: 0 }));
   ui.view(`<div class="fade"><span class="tag">閉店後・まかないの時間</span>
  <p class="say">${esc(r.makanai)}</p>${word ? `<p class="say">${esc(word)}</p>` : ''}
- ${r.miss.length ? `<p class="hint">${esc(alone && A.missed ? A.missed : r.last ? C.missedLast : C.missed)}</p>${r.miss.map(q => `<div class="card"><h3>${esc(q.memo.title)}</h3><p>${q.type === 'bottle' ? '出すべきだったのは' : 'こう答えればよかった'}：${esc(q.answer)}<br>${esc(q.memo.body)}</p></div>`).join('')}` : `<p class="hint">${esc(alone && A.clean ? A.clean : C.clean)}</p>`}
+ ${r.miss.length ? `<p class="hint">${esc(alone && A.missed ? A.missed : r.last ? C.missedLast : C.missed)}</p>${r.miss.map(q => `<div class="card"><h3>${esc(q.memo.title)}</h3><p>${q.type === 'bottle' ? '出すべきだったのは' : 'こう答えればよかった'}：${esc(q.answer)}<br>${esc(q.memo.body)}</p>${markBtn(q.id)}</div>`).join('')}` : `<p class="hint">${esc(alone && A.clean ? A.clean : C.clean)}</p>`}
  ${ui.mainButton('nx', r.last ? '物語の日へ' : '次の日へ')}</div>`);
   window.scrollTo({ top: 0 }); $('#nx').onclick = startDay;
 };
@@ -121,6 +128,7 @@ const storyDay = () => {
       view(`${p}${s.label ? `<p class="who">${esc(s.label)}</p>` : ''}<p class="say">${esc(s.say)}</p>${ui.buttons(s.ch.map(c => c.t), 'c')}`);
     }
     ui.box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+      if (s.quiz) NLS.notes.answered(s.quiz, opts[+b.dataset.c] === E.question(s.quiz).answer);
       const r = E.storyChoose(+b.dataset.c, opts && opts[+b.dataset.c]);
       if (r.ending) return ending(r.ending, guest);
       if (r.face != null) ui.drawStoryGuests(guest, r.face);
@@ -244,6 +252,65 @@ const prologue = i => {
   ui.view(`<div class="fade">${head}${p.who ? `<p class="who">${esc(p.who)}</p>` : ''}<p class="say">${esc(p.say)}</p>${ui.mainButton('nx', p.btn)}</div>`);
   $('#nx').onclick = () => prologue(i + 1);
 };
+
+// ── 画面下のタブ：店（ゲーム）／復習ノート／帳面／遊び方・設定 ──
+// 店以外のタブは、ゲームの上に一枚かぶせて見せる。営業中に開いたら時間を止め、店に戻ると再開する
+const tabp = $('#tabp'), tabs = $('#tabs');
+const ICON = {
+  shop: '<path d="M7 3h10q1 7-5 9-6-2-5-9z M12 12v7 M8 21h8" />',
+  notes: '<path d="M6 3h12v18l-6-4-6 4z" />',
+  book: '<path d="M4 5q4-2 8 0v15q-4-2-8 0z M12 5q4-2 8 0v15q-4-2-8 0z" />',
+  help: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3 M12 18.5v3 M2.5 12h3 M18.5 12h3 M5.3 5.3l2.1 2.1 M16.6 16.6l2.1 2.1 M5.3 18.7l2.1-2.1 M16.6 7.4l2.1-2.1" />',
+};
+const TABS = [['shop', '店'], ['notes', '復習ノート'], ['book', '帳面'], ['help', '遊び方・設定']];
+let tab = 'shop', held = false;
+const drawTabs = () => {
+  const n = NLS.notes.list().length;
+  tabs.innerHTML = TABS.map(([k, label]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${label}</span>${k === 'notes' && n ? `<i>${n}</i>` : ''}</button>`).join('');
+  tabs.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+};
+const openTab = k => {
+  if (k !== 'shop' && tab === 'shop' && E.D && !E.D.pause) { E.D.pause = true; held = true; }
+  tab = k; drawTabs();
+  if (k === 'shop') { tabp.hidden = true; tabp.innerHTML = ''; if (held && E.D) E.D.pause = false; held = false; return; }
+  tabp.hidden = false; tabp.scrollTop = 0;
+  ({ notes: notesTab, book: bookTab, help: helpTab })[k]();
+};
+const panel = (head, html) => { tabp.innerHTML = `<div class="fade"><p class="rank">${head}</p>${held ? '<p class="hint">営業中の時間は止まっています。「店」で戻ると続きから。</p>' : ''}${html}</div>`; };
+const chLabel = q => { const c = NLS.CHAPTERS.find(c => c.id === q.chapter); return c ? `第${c.id}章　${c.title}` : ''; };
+// 問題一枚：誰が何を頼んだか、答え、店長のメモ
+const noteCard = (q, extra = '') => `<div class="card note-q"><span class="tag">${esc(chLabel(q))}</span>${extra}
+ <p class="who">${esc(q.who)}</p><p class="q-say">${esc(q.say)}</p>
+ <p class="q-ans">${q.type === 'bottle' ? '出すべき一杯' : '答え'}：<b>${esc(q.answer)}</b></p>${q.memo ? ui.memo(q.memo) : ''}${markBtn(q.id)}</div>`;
+const notesTab = () => {
+  const marks = NLS.notes.list().map(m => E.question(m.id));
+  const recent = NLS.notes.recent().filter(r => !NLS.notes.has(r.id));
+  panel('復習ノート', `<p class="hint">気になった問題の「☆ あとで復習する」を押すと、ここに集まります。覚えたら「★」を押して外せます。</p>
+ ${marks.length ? marks.map(q => noteCard(q)).join('') : '<div class="card"><p>まだ何も入っていません。注文に答えたあとのポップアップや、まかないの時間に出てくる「☆ あとで復習する」から入れられます。</p></div>'}
+ ${recent.length ? `<details class="recent"><summary>最近答えた問題（${recent.length}）</summary>${recent.map(r => noteCard(E.question(r.id), r.ok ? '' : '<span class="tag miss">まちがえた</span>')).join('')}</details>` : ''}`);
+};
+const bookTab = () => {
+  const S = E.S, total = NLS.QUESTIONS.filter(q => !q.scene).length;
+  panel('帳面', `<div class="tally"><div class="${S.trust > 0 ? 'ok' : S.trust < 0 ? 'ng' : ''}"><small>信用</small><b>${S.trust > 0 ? '+' : ''}${S.trust}</b></div><div><small>いまの章</small><b>第${E.ch.id}章</b></div>
+ <div><small>出会った注文</small><b class="sm">${S.seen.size} / ${total}</b></div><div><small>復習ノート</small><b class="sm">${NLS.notes.list().length}問</b></div><div class="yen"><small>売上の合計</small><b>${fmt(S.yen)}</b></div></div>
+ <p class="hint">第${E.ch.id}章「${esc(E.ch.title)}」　${E.ch.month}月・${esc(E.ch.seasonLabel)}</p>${ledger()}`);
+};
+const helpTab = () => {
+  const snd = NLS.sound;
+  panel('遊び方・設定', `<div class="opts"><button id="t-howto" class="howto-btn">遊び方を見る（6ページ）</button>
+ ${snd ? `<button id="t-snd" aria-pressed="${snd.on}">音楽　<b>${snd.on ? 'オン' : 'オフ'}</b></button>` : ''}</div>
+ <div class="card" style="margin-top:14px"><h3>保存について</h3><p>閉店後と章の切り目で、このブラウザに自動で保存されます。復習ノートは保存とは別に残るので、はじめからやり直しても消えません。</p></div>`);
+  $('#t-howto').onclick = () => howto(null);
+  const sb = $('#t-snd'); if (sb) sb.onclick = () => { snd.toggle(); helpTab(); };
+};
+// 「☆ あとで復習する」はどの画面でも同じ動き
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-mark]'); if (!b) return;
+  const on = NLS.notes.toggle(b.dataset.mark);
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = markLabel(on);
+  drawTabs();
+});
+drawTabs();
 
 title();
 })();
