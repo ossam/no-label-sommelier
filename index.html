@@ -2,7 +2,16 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- ホーム画面に追加すると、全画面のアプリとして開く（iPhone は apple-*、Android は manifest） -->
+<meta name="theme-color" content="#15110d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="無免許ソムリエ">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>無免許ソムリエ</title>
 <meta name="description" content="軽井沢の小さなワインバーで、見習いとして一年。客の顔を見て、今夜の一杯を選ぶ。知識ゼロから、遊ぶうちにワインがわかる物語のゲーム。">
 <meta property="og:type" content="website">
@@ -80,6 +89,12 @@ try { if (!['nls-save-v1', 'nls-howto-seen', 'nls-welcome-seen'].some(k => local
 <script src="data/questions/ch09.js"></script>
 <script src="data/story/ch10.js"></script>
 <script src="data/questions/ch10.js"></script>
+<script src="data/story/ch11.js"></script>
+<script src="data/questions/ch11.js"></script>
+<script src="data/story/ch12.js"></script>
+<script src="data/questions/ch12.js"></script>
+<script src="data/story/ch13.js"></script>
+<script src="data/questions/ch13.js"></script>
 <!-- 仕組み -->
 <script src="js/engine.js"></script>
 <script src="js/ui.js"></script>

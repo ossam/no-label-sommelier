@@ -57,8 +57,8 @@ const ui = NLS.ui = {
   },
   // 窓の外。月ごとに季節を描く（いまは9月〜2月）
   drawWindow(month) {
-    const sky = { 1: '#141b2e', 2: '#2a2f3d', 3: '#25304e', 4: '#283a5c', 5: '#24365a', 6: '#2c3444', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
-    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month === 2 || month === 6 ? .12 : month >= 11 ? .6 : .85}"/>`;
+    const sky = { 1: '#141b2e', 2: '#2a2f3d', 3: '#25304e', 4: '#283a5c', 5: '#24365a', 6: '#2c3444', 7: '#1f3a66', 8: '#1a2448', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
+    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month === 2 || month === 6 || month === 8 ? .12 : month >= 11 ? .6 : .85}"/>`;
     if (month === 10) {
       [[44,140,16,'#b8432a'],[72,132,20,'#d79a2e'],[102,142,15,'#9c2f22']].forEach(([x, y, r, c]) => {
         h += `<rect x="${x - 2}" y="${y}" width="4" height="${158 - y}" fill="#3a2a1c"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 2.4}" fill="#fff" opacity=".12"/>`; });
@@ -121,6 +121,20 @@ const ui = NLS.ui = {
       for (let i = 0; i < 14; i++) { const x = 34 + (i * 37) % 86, y = 46 + (i * 23) % 96; h += `<line x1="${x}" y1="${y}" x2="${x - 2}" y2="${y + 9}" stroke="#d8e2f0" stroke-width=".8" opacity=".6"/>`; }
       h += `<path d="M30 158 V150 q30 -6 46 -2 q24 -4 46 0 V158Z" fill="#46623f" opacity=".9"/>`;
       [[44,146,'#7b8fd6'],[52,142,'#9a86d0'],[104,146,'#7b8fd6'],[96,143,'#b48fd0']].forEach(([x, y, c]) => { h += `<circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`; });
+    } else if (month === 7) {
+      // 盛夏：入道雲、濃い緑の木立、ひまわり、蛍
+      h += `<path d="M40 112 q-4 -14 10 -16 q2 -14 16 -10 q8 -12 20 -2 q14 -2 12 12 q10 4 2 16Z" fill="#f4efe6" opacity=".55"/>`;
+      [[48,100],[100,94]].forEach(([x, t]) => { h += `<rect x="${x - 2}" y="140" width="4" height="18" fill="#3a2e24"/><path d="M${x} ${t} L${x - 17} 144 H${x + 17}Z" fill="#2f6a3a"/>`; });
+      h += `<path d="M30 158 V150 q30 -6 46 -2 q24 -4 46 0 V158Z" fill="#3f7a3a" opacity=".95"/>`;
+      [[70,136],[82,140]].forEach(([x, y]) => { h += `<line x1="${x}" y1="${y + 4}" x2="${x}" y2="158" stroke="#4f7a32" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5" fill="#f2c230"/><circle cx="${x}" cy="${y}" r="2" fill="#6a4420"/>`; });
+      [[40,128],[62,118],[110,124],[92,108]].forEach(([x, y]) => { h += `<circle cx="${x}" cy="${y}" r="1.4" fill="#e8f59a" opacity=".9"/>`; });
+    } else if (month === 8) {
+      // 晩夏：夜空の花火、黒い山の稜線、すすき
+      [[58,72,'#f2c86a'],[100,90,'#e98aa8'],[80,58,'#9ad0f0']].forEach(([cx, cy, c], k) => {
+        for (let a = 0; a < 12; a++) { const t = a * Math.PI / 6, r = 12 - k * 2;
+          h += `<line x1="${cx + Math.cos(t) * 3}" y1="${cy + Math.sin(t) * 3}" x2="${(cx + Math.cos(t) * r).toFixed(1)}" y2="${(cy + Math.sin(t) * r).toFixed(1)}" stroke="${c}" stroke-width="1.4" stroke-linecap="round" opacity=".9"/>`; } });
+      h += `<path d="M28 158 V128 q18 -14 36 -6 q20 -16 40 -4 q12 4 20 0 V158Z" fill="#141a2c"/>`;
+      [[40,150],[48,146],[108,148],[116,152]].forEach(([x, y]) => { h += `<path d="M${x} 158 q2 -10 ${x % 2 ? 6 : -6} -${158 - y + 6}" stroke="#c8b07a" stroke-width="1.2" fill="none"/>`; });
     } else h += `<path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>`;
     $('#win').innerHTML = h;
   },
@@ -168,9 +182,9 @@ const ui = NLS.ui = {
 
   // 全画面ポップアップ。中に id="ovx" のボタンがあれば、押すと閉じて onClose
   openOv(html, onClose) {
-    ov.innerHTML = `<div class="ovc">${html}</div>`; ov.hidden = false; ov.scrollTop = 0;
+    ov.innerHTML = `<div class="ovc">${html}</div>`; ov.hidden = false; ov.scrollTop = 0; document.body.classList.add('ovopen');
     const x = ov.querySelector('#ovx');
-    if (x) { x.onclick = () => { ov.hidden = true; ov.innerHTML = ''; onClose && onClose(); }; x.focus(); }
+    if (x) { x.onclick = () => { ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('ovopen'); onClose && onClose(); }; x.focus(); }
   },
   // ポップアップ上部の顔のアップ。inner=人物と一緒に拡大する飾り、after=カウンターの上に置くもの
   closeup(lookObj, face, { inner = '', after = '', label = '時間は止まっています' } = {}) {

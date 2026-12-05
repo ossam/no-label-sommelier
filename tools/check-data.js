@@ -33,7 +33,9 @@ for (const c of CHAPTERS) {
   const s = STORIES[c.id];
   if (!s) { errors.push(`第${c.id}章: data/story に台詞がない`); continue; }
   if ((s.makanai || []).length < c.days.length) errors.push(`第${c.id}章: まかないの台詞が営業日の数より少ない`);
-  for (const st of s.story.steps) if (st.quiz && !ids.has(st.quiz)) errors.push(`第${c.id}章: 物語のクイズ ${st.quiz} が問題データにない`);
+  for (const sy of s.stories || [s.story]) for (const st of sy.steps) if (st.quiz && !ids.has(st.quiz)) errors.push(`第${c.id}章: 物語のクイズ ${st.quiz} が問題データにない`);
+  if (c.exam) for (const g of s.exam || []) { const n = QUESTIONS.filter(q => q.chapter === g.ch && !q.scene).length; if (n < c.exam.per) errors.push(`第${c.id}章: 総ざらいの客 ${g.name} の章の注文が ${n} 問しかない`); }
+  if (c.exam && !(s.exam || []).length) errors.push(`第${c.id}章: 総ざらいの客（exam）がない`);
   const orders = QUESTIONS.filter(q => q.chapter === c.id && !q.scene).length, need = Math.max(...c.days.map(d => d.n));
   if (orders < need) errors.push(`第${c.id}章: 注文が ${orders} 問しかない（一晩 ${need} 人に足りない）`);
 }

@@ -17,5 +17,11 @@ NLS.CAST = {
   grandpa: { body:'#4a4038', hair:'#eceae4', hairStyle:2, glasses:true, skin:'#e0bc98' },    // 源三郎（第9章。白樺堂の祖父、明日で八十八）
   father:  { body:'#2e3440', hair:'#5a5550', hairStyle:2, skin:'#e4c09c' },                  // 隆（第9章。白樺堂の父。背広）
   granddaughter: { body:'#c9d7e8', hair:'#2a1e16', hairStyle:1 },                            // 葵（第9章。白樺堂の孫娘、大学生）
-  georgian:{ body:'#5a3a2a', hair:'#efece6', hairStyle:2, beard:true, skin:'#e6bf98' }       // ギオルギ（第10章。ジョージアの造り手、店長のパリ時代の友。白いひげ）
+  georgian:{ body:'#5a3a2a', hair:'#efece6', hairStyle:2, beard:true, skin:'#e6bf98' },      // ギオルギ（第10章。ジョージアの造り手、店長のパリ時代の友。白いひげ）
+  husband: { body:'#3b4250', hair:'#f0eee8', hairStyle:2, glasses:true, skin:'#e2bc98' },   // 塩沢さん（第11章。金婚式の夫）
+  wife:    { body:'#a89ac8', hair:'#d8d4ce', hairStyle:1, pearl:true, skin:'#ecc8a6' },     // 塩沢さんの奥さん（第11章。藤色の着物）
+  maker:   { body:'#7a8a5a', hair:'#4a3626', hairStyle:1, skin:'#d8a882' },                 // 畑中律子（第11章。千曲川の造り手。日焼け）
+  natural: { body:'#c9a24a', hair:'#7a3e2a', hairStyle:0, skin:'#e2b48c' },                 // 湊（第11章。畑中さんの畑の端でナチュールを造る若い造り手。頭にタオル）
+  brewer:  { body:'#3a4a5e', hair:'#8a8680', hairStyle:2, scarf:true, skin:'#d4a47c' },       // 大沢剛造（第12章。佐久の蔵元。作務衣に、首の手ぬぐい）
+  kei:     { body:'#f4f2ec', hair:'#2a2420', hairStyle:0, skin:'#e6c4a2' }                   // ケイ（終章。主人公と会社を興した相棒。白いシャツ）
 };

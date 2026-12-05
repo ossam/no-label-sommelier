@@ -11,10 +11,14 @@ const E = NLS.engine = {
   st: null,   // 物語の日の状態
   ch: null,   // 今の章の設定
 
-  reset() { this.S = { chapter: 1, day: 0, yen: 0, trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, rack: false, gold: false }, cs: this.newStats(0), hist: [] }; this.D = null; this.st = null; this.setChapter(1); },
+  reset() { this.S = { chapter: 1, day: 0, yen: 0, trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, rack: false, gold: false }, cs: this.newStats(0), hist: [], ex: null }; this.D = null; this.st = null; this.setChapter(1); },
   setChapter(id) { this.S.chapter = id; this.ch = NLS.CHAPTERS.find(c => c.id === id); },
   nextChapter() { return NLS.CHAPTERS.find(c => c.id === this.ch.id + 1) || null; },
   story() { return NLS.STORIES[this.ch.id]; },
+  // 物語の日。ふつうは一夜（story）、二夜ある章は stories の配列（第11章）。n は何夜目か（0から）
+  storyCount() { const s = this.story(); return s.stories ? s.stories.length : 1; },
+  storyObj(n = this.st ? this.st.n : 0) { const s = this.story(); return s.stories ? s.stories[n] : s.story; },
+  storyDate(n = this.st ? this.st.n : 0) { return this.storyObj(n).date || this.ch.storyDate; },
   // 章ごとの成績。yen=売上、ok=笑って帰った客、push=予算を超えた外れを出した客、cheap=¥1,200以下の一杯で笑わせた客、trust0=章のはじめの信用
   // hist には終わった章の成績が並ぶ（章の終わりの画面で、値段で選ばなくなっていく様子を見せる）
   newStats(trust0) { return { yen: 0, ok: 0, push: 0, cheap: 0, trust0 }; },
@@ -29,7 +33,7 @@ const E = NLS.engine = {
 
   // ── 日付 ──
   isStoryDay() { return this.S.day > this.ch.days.length; },
-  date() { const d = this.ch.days[this.S.day - 1]; return d ? d.date : this.ch.storyDate; },
+  date() { const d = this.ch.days[this.S.day - 1]; return d ? d.date : this.storyDate(); },
   isLastDay() { return this.S.day >= this.ch.days.length; },
 
   // 次の日へ。'day'（営業日）か 'story'（物語の日）を返す
@@ -134,8 +138,8 @@ const E = NLS.engine = {
   },
 
   // ── 物語の日 ──
-  startStory() { this.st = { i: 0, d: 0, cards: [] }; },
-  storyStep() { return this.story().story.steps[this.st.i]; },
+  startStory(n = 0) { this.st = { n, i: 0, d: 0, cards: [] }; },
+  storyStep() { return this.storyObj().steps[this.st.i]; },
   // 選択肢を選ぶ。{ pre: 次の場面の前に出す文, face } か、最後なら { ending }
   // クイズは ans（選んだ選択肢の文字）で判定する。選択肢は並べ替えて出すので、番号では決めない
   storyChoose(idx, ans) {
@@ -151,6 +155,27 @@ const E = NLS.engine = {
     st.d += c.d || 0; st.i++;
     return { pre: c.r || '', face: c.d > 0 ? 1 : c.d < 0 ? -1 : null };
   },
+  // ── 終章の総ざらい（chapters の exam、data/story/ch13.js の exam） ──
+  // 物語の客が一人ずつ、自分の章の注文から per 枚ずつ出す。S.ex に進み具合を持つ（セーブに入る）
+  // ids＝出す注文の順、i＝次に出す番号、ok＝答えられた数、by＝章ごとの答えられた数、miss＝まちがえた注文
+  examGuests() { return this.story().exam; },
+  startExam() {
+    const per = this.ch.exam.per, ids = [];
+    this.examGuests().forEach(g => shuffle(NLS.QUESTIONS.filter(q => q.chapter === g.ch && !q.scene)).slice(0, per).forEach(q => ids.push(q.id)));
+    this.S.ex = { ids, i: 0, ok: 0, by: {}, miss: [] };
+  },
+  examTotal() { return this.S.ex.ids.length; },
+  examGuestIndex() { return Math.floor(this.S.ex.i / this.ch.exam.per); },
+  examQ() { return this.question(this.S.ex.ids[this.S.ex.i]); },
+  examAnswer(ans) {
+    const ex = this.S.ex, q = this.examQ(), ok = ans === q.answer;
+    ex.by[q.chapter] = (ex.by[q.chapter] || 0) + (ok ? 1 : 0);
+    if (ok) ex.ok++; else ex.miss.push(q.id);
+    ex.i++;
+    return { ok, q, guestDone: ex.i % this.ch.exam.per === 0 };
+  },
+  examDone() { return !!this.S.ex && this.S.ex.i >= this.S.ex.ids.length; },
+
   // ── 章が変わる ──
   // 次の章へ進め、そこまでの信用で店を育てる。章のあいだの画面に出す内容を返す
   advanceChapter() {
@@ -185,7 +210,7 @@ const E = NLS.engine = {
   },
 
   // ── セーブ（ブラウザに保存） ──
-  // point：どこから再開するか。'day'＝閉店後（次は翌日か物語の日）、'chapter'＝章のはじめ、'finale'＝章の終わり
+  // point：どこから再開するか。'day'＝閉店後（次は翌日か物語の日）、'chapter'＝章のはじめ、'finale'＝章の終わり、'story2'＝二夜目の物語の日のはじめ、'exam'＝終章の総ざらいの、客を迎えるところ
   SAVE_KEY: 'nls-save-v1',
   save(point) {
     const S = this.S;
@@ -205,13 +230,13 @@ const E = NLS.engine = {
     this.setChapter(x.chapter);
     Object.assign(S, { day: x.day, yen: x.yen, trust: x.trust, shop: { ...S.shop, ...x.shop } });
     // 値段の仕組みより前のセーブには cs / hist がない。そのときは今の信用から数え始める
-    S.cs = { ...this.newStats(x.trust), ...(x.cs || {}) }; S.hist = x.hist || [];
+    S.cs = { ...this.newStats(x.trust), ...(x.cs || {}) }; S.hist = x.hist || []; S.ex = x.ex || null;
     S.miss = (x.miss || []).map(id => this.question(id)).filter(Boolean);
     S.seen = new Set((x.seen || []).filter(id => this.question(id)));
     return d.point;
   },
   storyEnding(k) {
-    const e = this.story().story.endings.find(e => e.k === k && this.st.d >= (e.minD ?? -Infinity));
+    const e = this.storyObj().endings.find(e => e.k === k && this.st.d >= (e.minD ?? -Infinity));
     this.S.trust += e.trust;
     return { ...e, cards: this.st.cards };
   }

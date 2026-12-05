@@ -153,6 +153,49 @@ NLS.CHAPTERS = [
     storyDate: 19,  // 霧雨の土曜日（ジョージアの造り手ギオルギ）。店長が打ち明ける
     hints: 2,
     revisitMax: 2
+  },
+  {
+    id: 11,
+    title: '日本と新世界',
+    season: 'summer',
+    seasonLabel: '盛夏',
+    month: 7,
+    days: [
+      { date:12, n:7, pat:40, gap:[4,8] },
+      { date:13, n:7, pat:40, gap:[4,8], heroine:true },
+      { date:14, n:7, pat:39, gap:[4,8] }
+    ],
+    storyDate: 17,  // 一夜目：夕立のあとの土曜日（塩沢夫妻の金婚式）。二夜目は24日（千曲川の造り手）＝data/story/ch11.js の date
+    hints: 2,
+    revisitMax: 2
+  },
+  {
+    id: 12,
+    title: 'ワインの外へ',
+    season: 'summer',
+    seasonLabel: '晩夏',
+    month: 8,
+    days: [
+      { date:9,  n:7, pat:40, gap:[4,8] },
+      { date:10, n:7, pat:39, gap:[4,8], heroine:true },
+      { date:11, n:7, pat:39, gap:[4,8] }
+    ],
+    storyDate: 14,  // 花火の土曜日（佐久の蔵元・大沢さん）
+    hints: 2,
+    revisitMax: 2
+  },
+  {
+    id: 13,
+    final: true,   // 終章。章の名前は「第13章」ではなく「終章」と出す
+    title: '一年目の夜',
+    season: 'summer',
+    seasonLabel: '晩夏',
+    month: 8,
+    days: [],      // 営業日はない
+    exam: { date:28, per:10 },   // 一周年の夜（8月28日）の総ざらい。12人の物語の客が10枚ずつ、計120問（data/story/ch13.js の exam）
+    storyDate: 31, // 夏の最後の夜（ケイ）
+    hints: 0,
+    revisitMax: 0
   }
 ];
 
