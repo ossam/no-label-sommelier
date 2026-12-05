@@ -183,6 +183,19 @@ NLS.CHAPTERS = [
     storyDate: 14,  // 花火の土曜日（佐久の蔵元・大沢さん）
     hints: 2,
     revisitMax: 2
+  },
+  {
+    id: 13,
+    final: true,   // 終章。章の名前は「第13章」ではなく「終章」と出す
+    title: '一年目の夜',
+    season: 'summer',
+    seasonLabel: '晩夏',
+    month: 8,
+    days: [],      // 営業日はない
+    exam: { date:28, per:10 },   // 一周年の夜（8月28日）の総ざらい。12人の物語の客が10枚ずつ、計120問（data/story/ch13.js の exam）
+    storyDate: 31, // 夏の最後の夜（ケイ）
+    hints: 0,
+    revisitMax: 0
   }
 ];
 

@@ -22,5 +22,6 @@ NLS.CAST = {
   wife:    { body:'#a89ac8', hair:'#d8d4ce', hairStyle:1, pearl:true, skin:'#ecc8a6' },     // 塩沢さんの奥さん（第11章。藤色の着物）
   maker:   { body:'#7a8a5a', hair:'#4a3626', hairStyle:1, skin:'#d8a882' },                 // 畑中律子（第11章。千曲川の造り手。日焼け）
   natural: { body:'#c9a24a', hair:'#7a3e2a', hairStyle:0, skin:'#e2b48c' },                 // 湊（第11章。畑中さんの畑の端でナチュールを造る若い造り手。頭にタオル）
-  brewer:  { body:'#3a4a5e', hair:'#8a8680', hairStyle:2, scarf:true, skin:'#d4a47c' }        // 大沢剛造（第12章。佐久の蔵元。作務衣に、首の手ぬぐい）
+  brewer:  { body:'#3a4a5e', hair:'#8a8680', hairStyle:2, scarf:true, skin:'#d4a47c' },       // 大沢剛造（第12章。佐久の蔵元。作務衣に、首の手ぬぐい）
+  kei:     { body:'#f4f2ec', hair:'#2a2420', hairStyle:0, skin:'#e6c4a2' }                   // ケイ（終章。主人公と会社を興した相棒。白いシャツ）
 };
