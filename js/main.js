@@ -23,8 +23,14 @@ const quiet = on => { document.body.classList.toggle('quiet', on); };
 // ── 営業日 ──
 const idle = () => {
   const waiting = E.waiting(), left = E.remaining(); drawHud();
-  ui.view(`<p class="say dim">${waiting ? '吹き出しをタップして、注文を聞く。' : '客を待っている。'}</p><p class="hint">今夜あと ${left + waiting} 人。${E.D.cfg.alone ? '今夜は店長がいない。' : `店長に聞けるのは、あと ${E.D.hints} 回。`}</p>`);
+  const next = nextSeat();
+  ui.view(`<p class="say dim">${waiting ? '客か吹き出しをタップして、注文を聞く。' : '客を待っている。'}</p><p class="hint">今夜あと ${left + waiting} 人。${E.D.cfg.alone ? '今夜は店長がいない。' : `店長に聞けるのは、あと ${E.D.hints} 回。`}</p>${next != null ? ui.mainButton('nextq', waiting > 1 ? '注文を聞く（いちばん待っている客）' : '注文を聞く') : ''}`);
+  if (next != null) $('#nextq').onclick = () => selectSeat(nextSeat());
 };
+// 片手でも進められるように：画面下の「注文を聞く」は、いちばん待ちくたびれている客から
+const nextSeat = () => { let best = null, low = 2;
+  E.D.seats.forEach((g, i) => { if (!g || g.served) return; const p = patience(g); if (p < low) { low = p; best = i; } });
+  return best; };
 const selectSeat = i => { if (!E.select(i)) return; drawGuests(); drawOrder(); };
 const drawOrder = () => {
   const D = E.D, g = D.sel != null && D.seats[D.sel];
@@ -204,7 +210,7 @@ const howto = (done, i = 0) => {
     try { localStorage.setItem(HOWTO_KEY, '1'); } catch (e) {}
     done && done();
   });
-  const close = () => { ui.ov.hidden = true; ui.ov.innerHTML = ''; try { localStorage.setItem(HOWTO_KEY, '1'); } catch (e) {} done && done(); };
+  const close = () => { ui.ov.hidden = true; ui.ov.innerHTML = ''; document.body.classList.remove('ovopen'); try { localStorage.setItem(HOWTO_KEY, '1'); } catch (e) {} done && done(); };
   $('#hxs').onclick = close;
   if (i) $('#hxb').onclick = () => howto(done, i - 1);
 };
