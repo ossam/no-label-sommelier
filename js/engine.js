@@ -15,6 +15,10 @@ const E = NLS.engine = {
   setChapter(id) { this.S.chapter = id; this.ch = NLS.CHAPTERS.find(c => c.id === id); },
   nextChapter() { return NLS.CHAPTERS.find(c => c.id === this.ch.id + 1) || null; },
   story() { return NLS.STORIES[this.ch.id]; },
+  // 物語の日。ふつうは一夜（story）、二夜ある章は stories の配列（第11章）。n は何夜目か（0から）
+  storyCount() { const s = this.story(); return s.stories ? s.stories.length : 1; },
+  storyObj(n = this.st ? this.st.n : 0) { const s = this.story(); return s.stories ? s.stories[n] : s.story; },
+  storyDate(n = this.st ? this.st.n : 0) { return this.storyObj(n).date || this.ch.storyDate; },
   // 章ごとの成績。yen=売上、ok=笑って帰った客、push=予算を超えた外れを出した客、cheap=¥1,200以下の一杯で笑わせた客、trust0=章のはじめの信用
   // hist には終わった章の成績が並ぶ（章の終わりの画面で、値段で選ばなくなっていく様子を見せる）
   newStats(trust0) { return { yen: 0, ok: 0, push: 0, cheap: 0, trust0 }; },
@@ -29,7 +33,7 @@ const E = NLS.engine = {
 
   // ── 日付 ──
   isStoryDay() { return this.S.day > this.ch.days.length; },
-  date() { const d = this.ch.days[this.S.day - 1]; return d ? d.date : this.ch.storyDate; },
+  date() { const d = this.ch.days[this.S.day - 1]; return d ? d.date : this.storyDate(); },
   isLastDay() { return this.S.day >= this.ch.days.length; },
 
   // 次の日へ。'day'（営業日）か 'story'（物語の日）を返す
@@ -134,8 +138,8 @@ const E = NLS.engine = {
   },
 
   // ── 物語の日 ──
-  startStory() { this.st = { i: 0, d: 0, cards: [] }; },
-  storyStep() { return this.story().story.steps[this.st.i]; },
+  startStory(n = 0) { this.st = { n, i: 0, d: 0, cards: [] }; },
+  storyStep() { return this.storyObj().steps[this.st.i]; },
   // 選択肢を選ぶ。{ pre: 次の場面の前に出す文, face } か、最後なら { ending }
   // クイズは ans（選んだ選択肢の文字）で判定する。選択肢は並べ替えて出すので、番号では決めない
   storyChoose(idx, ans) {
@@ -185,7 +189,7 @@ const E = NLS.engine = {
   },
 
   // ── セーブ（ブラウザに保存） ──
-  // point：どこから再開するか。'day'＝閉店後（次は翌日か物語の日）、'chapter'＝章のはじめ、'finale'＝章の終わり
+  // point：どこから再開するか。'day'＝閉店後（次は翌日か物語の日）、'chapter'＝章のはじめ、'finale'＝章の終わり、'story2'＝二夜目の物語の日のはじめ
   SAVE_KEY: 'nls-save-v1',
   save(point) {
     const S = this.S;
@@ -211,7 +215,7 @@ const E = NLS.engine = {
     return d.point;
   },
   storyEnding(k) {
-    const e = this.story().story.endings.find(e => e.k === k && this.st.d >= (e.minD ?? -Infinity));
+    const e = this.storyObj().endings.find(e => e.k === k && this.st.d >= (e.minD ?? -Infinity));
     this.S.trust += e.trust;
     return { ...e, cards: this.st.cards };
   }

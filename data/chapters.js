@@ -153,6 +153,21 @@ NLS.CHAPTERS = [
     storyDate: 19,  // 霧雨の土曜日（ジョージアの造り手ギオルギ）。店長が打ち明ける
     hints: 2,
     revisitMax: 2
+  },
+  {
+    id: 11,
+    title: '日本と新世界',
+    season: 'summer',
+    seasonLabel: '盛夏',
+    month: 7,
+    days: [
+      { date:12, n:7, pat:40, gap:[4,8] },
+      { date:13, n:7, pat:40, gap:[4,8], heroine:true },
+      { date:14, n:7, pat:39, gap:[4,8] }
+    ],
+    storyDate: 17,  // 一夜目：夕立のあとの土曜日（塩沢夫妻の金婚式）。二夜目は24日（千曲川の造り手）＝data/story/ch11.js の date
+    hints: 2,
+    revisitMax: 2
   }
 ];
 
