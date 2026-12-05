@@ -3,6 +3,7 @@
 // 問題データの tags には、ここにあるキーだけを書く（tools/check-data.js で確認できる）。
 window.NLS = window.NLS || {};
 NLS.TAGS = {
+  'intro':           'はじめの一本：身近な銘柄・買い方・家での楽しみ方（試験の外の話もある）',
   'basics.style':      'ワインの基礎：タイプ（赤・白・ロゼ、泡、甘口と辛口）',
   'basics.making':     'ワインの基礎：ぶどうと醸造の入口',
   'basics.label':      'ワインの基礎：ラベルの読み方（品種名と産地名）',

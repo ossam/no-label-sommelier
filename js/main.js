@@ -180,6 +180,7 @@ const storyDay = (n = 0) => {
     } else {
       opts = null;
       if (s.dark != null) ui.dark(s.dark);   // 停電（第6章）
+      if (s.sil != null && ui._story) ui.drawStoryGuests(guest, ui._story.face, s.sil);   // 影絵（終章のケイ）
       if (s.glasses) ui.storyGlasses(s.glasses, story.glassX);
       view(`${p}${s.label ? `<p class="who">${esc(s.label)}</p>` : ''}<p class="say">${esc(s.say)}</p>${ui.buttons(s.ch.map(c => c.t), 'c')}`);
     }
