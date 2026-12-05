@@ -168,9 +168,9 @@ const ui = NLS.ui = {
 
   // 全画面ポップアップ。中に id="ovx" のボタンがあれば、押すと閉じて onClose
   openOv(html, onClose) {
-    ov.innerHTML = `<div class="ovc">${html}</div>`; ov.hidden = false; ov.scrollTop = 0;
+    ov.innerHTML = `<div class="ovc">${html}</div>`; ov.hidden = false; ov.scrollTop = 0; document.body.classList.add('ovopen');
     const x = ov.querySelector('#ovx');
-    if (x) { x.onclick = () => { ov.hidden = true; ov.innerHTML = ''; onClose && onClose(); }; x.focus(); }
+    if (x) { x.onclick = () => { ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('ovopen'); onClose && onClose(); }; x.focus(); }
   },
   // ポップアップ上部の顔のアップ。inner=人物と一緒に拡大する飾り、after=カウンターの上に置くもの
   closeup(lookObj, face, { inner = '', after = '', label = '時間は止まっています' } = {}) {
