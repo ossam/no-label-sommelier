@@ -10,22 +10,16 @@ const SEATX = [110, 215, 320, 425, 530];
 const wcol = q => q.glass || (/ロゼ/.test(q.answer) ? '#e79aa4' : /赤/.test(q.answer) ? '#8e1b2e' : '#e6cf7d');
 
 // ── 人物の絵 ──
-const person = (x, y, o) => { const { skin='#e8c4a0', hair='#2a1f1a', body='#5a6b8c', hairStyle=0, glasses=false, face=0, scale=1, pearl=false, scarf=false, chain=false, shades=false, beard=false } = o;
- const s = scale, mouth = face===1 ? `<path d="M${x-6} ${y-36*s} q6 6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>` : face===-1 ? `<path d="M${x-6} ${y-32*s} q6 -6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>` : `<line x1="${x-5}" y1="${y-34*s}" x2="${x+5}" y2="${y-34*s}" stroke="#3a2a22" stroke-width="2"/>`;
- const hairs = [`<path d="M${x-22*s} ${y-50*s} q22 -30 44 0 v-6 q-22 -22 -44 0z" fill="${hair}"/>`,
-  `<path d="M${x-24*s} ${y-30*s} q-2 -44 24 -44 q26 0 24 44 l-6 0 q0 -30 -18 -30 q-18 0 -18 30z" fill="${hair}"/>`,
-  `<path d="M${x-22*s} ${y-52*s} q22 -24 44 0 q-10 -6 -22 -4 q-12 -2 -22 4z" fill="${hair}"/>`][hairStyle];
- return `<g><path d="M${x-30*s} ${y+40*s} q0 -42 30 -46 q30 4 30 46z" fill="${body}"/>
- ${chain ? `<path d="M${x-11*s} ${y-9*s} q${11*s} ${16*s} ${22*s} 0" stroke="#d8b46a" stroke-width="2.4" fill="none"/>` : ''}
- ${pearl ? `<path d="M${x-13*s} ${y-8*s} q${13*s} ${12*s} ${26*s} 0" stroke="#f3ece0" stroke-width="3" stroke-dasharray="1 3" stroke-linecap="round" fill="none"/>` : ''}
- <circle cx="${x}" cy="${y-40*s}" r="${22*s}" fill="${skin}"/>${hairs}
- ${scarf ? `<path d="M${x-17*s} ${y-17*s} q${17*s} ${9*s} ${34*s} 0 v${7*s} q${-17*s} ${9*s} ${-34*s} 0z" fill="#efeae0"/><path d="M${x+6*s} ${y-6*s} l${3*s} ${24*s} h${8*s} l${-2*s} ${-25*s}z" fill="#e2dccf"/>` : ''}
- <circle cx="${x-8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/><circle cx="${x+8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/>
- ${beard ? `<path d="M${x-18*s} ${y-36*s} q${18*s} ${44*s} ${36*s} 0 q${-4*s} ${12*s} ${-18*s} ${12*s} q${-14*s} 0 ${-18*s} ${-12*s}z" fill="${hair}"/>` : ''}
- ${shades ? `<g fill="#15161a" stroke="#d8b46a" stroke-width="1"><rect x="${x-15*s}" y="${y-48*s}" width="12" height="8" rx="3"/><rect x="${x+3*s}" y="${y-48*s}" width="12" height="8" rx="3"/></g><line x1="${x-3}" y1="${y-45*s}" x2="${x+3}" y2="${y-45*s}" stroke="#d8b46a" stroke-width="1"/>` : ''}
- ${glasses ? `<g fill="none" stroke="#c9c9c9" stroke-width="1.6"><circle cx="${x-8*s}" cy="${y-43*s}" r="6"/><circle cx="${x+8*s}" cy="${y-43*s}" r="6"/><line x1="${x-2}" y1="${y-43*s}" x2="${x+2}" y2="${y-43*s}"/></g>` : ''}${mouth}</g>`; };
+// 絵は js/people.js。停電の夜（ui.dark）は、カウンターの人を影絵にする
+let silAll = false;
+const person = (x, y, o) => NLS.drawPerson(x, y, silAll ? { ...o, sil: true } : o);
 
-const look = g => ({ body:['#5a6b8c','#8c5a6b','#6b8c5a','#8c7a5a','#5a8c8a','#7a5a8c'][g.c%6], hair:['#2a1f1a','#6b4a2a','#1a1a1a','#a07a4a'][g.c%4], hairStyle:g.c%3 });
+// いつもの客の見た目（客ごとの数 g.c で決まる）
+const look = g => { const c = g.c || 0;
+  return { body:['#5a6b8c','#8c5a6b','#6b8c5a','#8c7a5a','#5a8c8a','#7a5a8c','#4a4a52','#a0785a'][c%8],
+    hair:['#2a1f1a','#6b4a2a','#1a1a1a','#a07a4a','#4a3428'][c%5], hairStyle:[0,1,3,6,4,0,1,2][c%8],
+    skin:['#e8c4a0','#eccaa8','#dcb08a','#e4bc96'][c%4], wear:['shirt','round','open','suit','round','dress','shirt','round'][(c>>1)%8],
+    eye:['round','round','small','gentle'][(c>>2)%4], glasses: c%7===3, slim: [1,4,6].includes(c%8) }; };
 const stool = x => `<rect x="${x-20}" y="330" width="40" height="8" rx="3" fill="#6b4a2c"/><rect x="${x-3}" y="338" width="6" height="62" fill="#c9a45c" opacity=".6"/>`;
 const barColor = left => left > .5 ? '#5fbf8a' : left > .25 ? '#d8b46a' : '#c22d43';
 
@@ -34,10 +28,9 @@ const ui = NLS.ui = {
 
   // alone：店長が留守。店長の立つ場所には、たたんだエプロンだけ
   drawStaff(alone = false) {
-    const C = NLS.CAST;
+    const C = NLS.CAST; ui._alone = alone;
     $('#staff').innerHTML = (alone ? `<rect x="456" y="244" width="30" height="8" rx="1.5" fill="#f2efe6" opacity=".85"/><rect x="456" y="247" width="30" height="1.2" fill="#cfc8b8"/>`
-      : person(470, 228, C.master) + `<rect x="452" y="232" width="36" height="20" fill="#f2efe6"/>`) +
-      person(200, 232, C.hero) + `<rect x="186" y="236" width="28" height="18" fill="#26314d"/>`;
+      : person(470, 228, C.master)) + person(200, 232, C.hero);
   },
   // バックバー。shop = { shelf: 段ごとのボトル数, rack: 吊るしたグラス, gold: 金色ラベルの一本 }
   drawShelf(shop = { shelf: 8 }) {
@@ -140,17 +133,18 @@ const ui = NLS.ui = {
   },
   // 停電：店を暗くして、カウンターにろうそくを三本（物語の日の step に dark:true / false）
   dark(on) {
+    if (silAll !== !!on) { silAll = !!on; ui.drawStaff(ui._alone); if (ui._story) ui.drawStoryGuests(ui._story.looks, ui._story.face, ui._story.sil); }
     $('#dark').innerHTML = on ? `<rect width="640" height="400" fill="#050307" opacity=".86" mask="url(#dkMask)"/><ellipse cx="320" cy="245" rx="190" ry="150" fill="url(#candleGlow)"/>`
       + [292, 320, 348].map((x, i) => `<rect x="${x - 3}" y="${238 - i % 2 * 6}" width="6" height="${14 + i % 2 * 6}" rx="1" fill="#efe6d2"/><path d="M${x} ${227 - i % 2 * 6} q-3.2 6 0 9 q3.2 -3 0 -9z" fill="#ffd27a"/><circle cx="${x}" cy="${233 - i % 2 * 6}" r="7" fill="#ffcf8a" opacity=".25"/>`).join('') : '';
   },
   hud(html) { hud.innerHTML = html; },
   view(html) { box.innerHTML = html; },
-  clearGuests() { $('#guests').innerHTML = ''; bubs.innerHTML = ''; },
+  clearGuests() { $('#guests').innerHTML = ''; bubs.innerHTML = ''; ui._story = null; },
 
   // 営業日のカウンター。onSelect(席) は吹き出しをタップしたとき
   drawGuests(D, patience, onSelect) {
     if (!D) return ui.clearGuests();
-    let h = '', b = '';
+    let h = '', b = ''; ui._story = null;
     D.seats.forEach((g, i) => { if (!g) return; const x = SEATX[i];
       h += stool(x) + person(x, 300, { ...look(g), face: g.face || 0 });
       if (!g.served) { const left = patience(g);
@@ -163,9 +157,11 @@ const ui = NLS.ui = {
       const left = patience(g), i = e.querySelector('b'); i.style.width = (left*100).toFixed(0) + '%'; i.style.background = barColor(left); });
   },
   // 物語の日：一人なら真ん中の席に、二人なら真ん中の二席に、三人なら並べて（第9章）。looks は見た目の配列
-  drawStoryGuests(looks, face) {
+  // sil：影絵で描く（終章、ドアの前に立つケイ）
+  drawStoryGuests(looks, face, sil = false) {
     const xs = looks.length === 1 ? [320] : looks.length === 2 ? [262, 378] : [204, 320, 436];
-    $('#guests').innerHTML = looks.map((l, i) => stool(xs[i]) + person(xs[i], 300, { ...l, face })).join(''); bubs.innerHTML = '';
+    ui._story = { looks, face, sil };
+    $('#guests').innerHTML = looks.map((l, i) => stool(xs[i]) + person(xs[i], 300, { ...l, face, sil })).join(''); bubs.innerHTML = '';
   },
 
   addGlass(i, color) {
@@ -188,7 +184,7 @@ const ui = NLS.ui = {
   },
   // ポップアップ上部の顔のアップ。inner=人物と一緒に拡大する飾り、after=カウンターの上に置くもの
   closeup(lookObj, face, { inner = '', after = '', label = '時間は止まっています' } = {}) {
-    return `<div class="pic"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice"><g transform="translate(200 170) scale(1.4) translate(-200 -170)">${person(200, 168, { ...lookObj, face })}${inner}</g><rect x="0" y="146" width="400" height="24" fill="#4a2e1c"/><rect x="0" y="146" width="400" height="2" fill="#c9a45c"/>${after}</svg><span class="paused">${label}</span></div>`;
+    return `<div class="pic"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice"><g transform="translate(200 170) scale(1.4) translate(-200 -170)">${NLS.drawPerson(200, 168, { ...lookObj, face })}${inner}</g><rect x="0" y="146" width="400" height="24" fill="#4a2e1c"/><rect x="0" y="146" width="400" height="2" fill="#c9a45c"/>${after}</svg><span class="paused">${label}</span></div>`;
   },
   // 顔のアップの横に置くグラス
   closeupGlass(color) {
