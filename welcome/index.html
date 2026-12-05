@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>無免許ソムリエ｜軽井沢・路地裏のワインバーで過ごす、一年の物語</title>
+<title>無免許ソムリエ　路地裏ワインバーの一年</title>
 <meta name="description" content="軽井沢の路地裏、カウンター5席のワインバー。すべてを失った男が、見習いとして一年を過ごす。客の注文に一杯を選ぶうちに、ワインのことが自然にわかってくる。知識ゼロから、無料・登録なし、スマホで遊べます。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="無免許ソムリエ｜軽井沢・路地裏のワインバーで過ごす、一年の物語">
+<meta property="og:title" content="無免許ソムリエ　路地裏ワインバーの一年">
 <meta property="og:description" content="軽井沢の小さなワインバーで、見習いとして一年。客の顔を見て、今夜の一杯を選ぶ。無料・登録なし、スマホで遊べます。">
 <meta property="og:url" content="https://ossam.github.io/no-label-sommelier/welcome/">
 <meta property="og:image" content="https://ossam.github.io/no-label-sommelier/welcome/og.png">
@@ -27,7 +27,8 @@ a{color:var(--gold2)}
 .in{max-width:980px;margin:0 auto;padding:0 max(5vw,20px)}
 .serif{font-family:var(--serif)}
 h1,h2,h3,p,.t,.g{word-break:auto-phrase;text-wrap:pretty}
-h2,h3,.catch{text-wrap:balance}
+h2,h3,.subt{font-family:var(--serif);color:var(--gold2);letter-spacing:.3em;font-size:clamp(15px,4vw,20px);margin:0 0 20px}
+.catch{text-wrap:balance}
 
 /* 扉（ファーストビュー） */
 .hero{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow:hidden;text-align:center}
@@ -37,7 +38,7 @@ h2,h3,.catch{text-wrap:balance}
 @keyframes flicker{50%{opacity:.75}}
 .hero .copy{position:relative;margin-top:-56px;padding:0 20px max(36px,6svh)}
 .kicker{display:inline-block;font-size:13px;letter-spacing:.2em;color:var(--gold2);border:1px solid rgba(201,164,92,.6);border-radius:99px;padding:2px 16px;background:rgba(14,12,10,.7)}
-h1{font-family:var(--serif);font-weight:800;font-size:clamp(34px,10vw,80px);line-height:1.1;letter-spacing:.08em;white-space:nowrap;margin:18px auto 20px;padding:16px 0;max-width:640px;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);text-shadow:0 2px 24px rgba(0,0,0,.6)}
+h1{font-family:var(--serif);font-weight:800;font-size:clamp(34px,10vw,80px);line-height:1.1;letter-spacing:.08em;white-space:nowrap;margin:18px auto 12px;padding:16px 0;max-width:640px;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);text-shadow:0 2px 24px rgba(0,0,0,.6)}
 .catch{font-family:var(--serif);font-size:clamp(19px,5vw,26px);line-height:1.75;margin:0 0 14px;letter-spacing:.06em}
 .lead{color:var(--mute);margin:0 auto 26px;max-width:30em;font-size:15px}
 .cta{display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:min(320px,100%);padding:14px 30px 13px;border-radius:8px;text-decoration:none;background:linear-gradient(#d8b670,#b08d3e);border:1px solid #e4cb93;color:#16120e;font-family:var(--serif);font-weight:800;font-size:20px;letter-spacing:.14em;box-shadow:0 6px 30px rgba(201,164,92,.25);transition:transform .15s,box-shadow .15s}
@@ -131,8 +132,9 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:30px 20px calc
   <div class="pic" role="img" aria-label="ワインバーのカウンター。棚にボトルが並び、見習いと白髪の店長が立っている"></div>
   <div class="lamp"></div>
   <div class="copy">
-    <span class="kicker">軽井沢・路地裏のワインバー物語</span>
+    <span class="kicker">一杯で変わる、ワインと人の物語</span>
     <h1>無免許ソムリエ</h1>
+    <p class="subt">路地裏ワインバーの一年</p>
     <p class="catch">ワインのことは、何も知らない。<br>それでも今夜、一杯を選ぶ。</p>
     <p class="lead">軽井沢の路地裏、カウンター5席の小さなワインバー。<br>すべてを失った男が、白髪の店長に拾われて、見習いとして一年を過ごす。</p>
     <a class="cta js-play" href="../"><span class="js-label">店のドアを開ける</span><small class="js-small">無料・登録なしで、すぐ遊べます</small></a>
