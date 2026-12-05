@@ -10,7 +10,7 @@ const SEATX = [110, 215, 320, 425, 530];
 const wcol = q => q.glass || (/ロゼ/.test(q.answer) ? '#e79aa4' : /赤/.test(q.answer) ? '#8e1b2e' : '#e6cf7d');
 
 // ── 人物の絵 ──
-const person = (x, y, o) => { const { skin='#e8c4a0', hair='#2a1f1a', body='#5a6b8c', hairStyle=0, glasses=false, face=0, scale=1, pearl=false, scarf=false, chain=false, shades=false } = o;
+const person = (x, y, o) => { const { skin='#e8c4a0', hair='#2a1f1a', body='#5a6b8c', hairStyle=0, glasses=false, face=0, scale=1, pearl=false, scarf=false, chain=false, shades=false, beard=false } = o;
  const s = scale, mouth = face===1 ? `<path d="M${x-6} ${y-36*s} q6 6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>` : face===-1 ? `<path d="M${x-6} ${y-32*s} q6 -6 12 0" stroke="#3a2a22" stroke-width="2" fill="none"/>` : `<line x1="${x-5}" y1="${y-34*s}" x2="${x+5}" y2="${y-34*s}" stroke="#3a2a22" stroke-width="2"/>`;
  const hairs = [`<path d="M${x-22*s} ${y-50*s} q22 -30 44 0 v-6 q-22 -22 -44 0z" fill="${hair}"/>`,
   `<path d="M${x-24*s} ${y-30*s} q-2 -44 24 -44 q26 0 24 44 l-6 0 q0 -30 -18 -30 q-18 0 -18 30z" fill="${hair}"/>`,
@@ -21,6 +21,7 @@ const person = (x, y, o) => { const { skin='#e8c4a0', hair='#2a1f1a', body='#5a6
  <circle cx="${x}" cy="${y-40*s}" r="${22*s}" fill="${skin}"/>${hairs}
  ${scarf ? `<path d="M${x-17*s} ${y-17*s} q${17*s} ${9*s} ${34*s} 0 v${7*s} q${-17*s} ${9*s} ${-34*s} 0z" fill="#efeae0"/><path d="M${x+6*s} ${y-6*s} l${3*s} ${24*s} h${8*s} l${-2*s} ${-25*s}z" fill="#e2dccf"/>` : ''}
  <circle cx="${x-8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/><circle cx="${x+8*s}" cy="${y-43*s}" r="2.4" fill="#2a1f1a"/>
+ ${beard ? `<path d="M${x-18*s} ${y-36*s} q${18*s} ${44*s} ${36*s} 0 q${-4*s} ${12*s} ${-18*s} ${12*s} q${-14*s} 0 ${-18*s} ${-12*s}z" fill="${hair}"/>` : ''}
  ${shades ? `<g fill="#15161a" stroke="#d8b46a" stroke-width="1"><rect x="${x-15*s}" y="${y-48*s}" width="12" height="8" rx="3"/><rect x="${x+3*s}" y="${y-48*s}" width="12" height="8" rx="3"/></g><line x1="${x-3}" y1="${y-45*s}" x2="${x+3}" y2="${y-45*s}" stroke="#d8b46a" stroke-width="1"/>` : ''}
  ${glasses ? `<g fill="none" stroke="#c9c9c9" stroke-width="1.6"><circle cx="${x-8*s}" cy="${y-43*s}" r="6"/><circle cx="${x+8*s}" cy="${y-43*s}" r="6"/><line x1="${x-2}" y1="${y-43*s}" x2="${x+2}" y2="${y-43*s}"/></g>` : ''}${mouth}</g>`; };
 
@@ -56,8 +57,8 @@ const ui = NLS.ui = {
   },
   // 窓の外。月ごとに季節を描く（いまは9月〜2月）
   drawWindow(month) {
-    const sky = { 1: '#141b2e', 2: '#2a2f3d', 3: '#25304e', 4: '#283a5c', 5: '#24365a', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
-    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month === 2 ? .12 : month >= 11 ? .6 : .85}"/>`;
+    const sky = { 1: '#141b2e', 2: '#2a2f3d', 3: '#25304e', 4: '#283a5c', 5: '#24365a', 6: '#2c3444', 10: '#232c50', 11: '#1c2236', 12: '#182033' }[month] || '#2b3557';
+    let h = `<rect x="28" y="40" width="96" height="120" rx="2" fill="${sky}" stroke="#b08d3e" stroke-width="3"/><circle cx="96" cy="70" r="12" fill="#f3e3b5" opacity="${month === 2 || month === 6 ? .12 : month >= 11 ? .6 : .85}"/>`;
     if (month === 10) {
       [[44,140,16,'#b8432a'],[72,132,20,'#d79a2e'],[102,142,15,'#9c2f22']].forEach(([x, y, r, c]) => {
         h += `<rect x="${x - 2}" y="${y}" width="4" height="${158 - y}" fill="#3a2a1c"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 2.4}" fill="#fff" opacity=".12"/>`; });
@@ -113,6 +114,13 @@ const ui = NLS.ui = {
       h += `<path d="M30 158 V150 q30 -6 46 -2 q24 -4 46 0 V158Z" fill="#5f8a4e" opacity=".9"/>`;
       [[72,140],[78,134],[68,132],[75,128]].forEach(([x, y]) => { h += `<circle cx="${x}" cy="${y}" r="3" fill="#b89ad6"/>`; });
       [[40,60],[62,76],[110,66],[86,52]].forEach(([x, y]) => { h += `<path d="M${x} ${y} q-1.6 3 0 4 q1.6 -1 0 -4z" fill="#cfe0f5" opacity=".7"/>`; });
+    } else if (month === 6) {
+      // 梅雨：霧にかすむ木立、細い雨、あじさい
+      [[50,104],[96,96]].forEach(([x, t]) => { h += `<rect x="${x - 2}" y="140" width="4" height="18" fill="#3a3a3a" opacity=".6"/><path d="M${x} ${t} L${x - 16} 144 H${x + 16}Z" fill="#4f6a52" opacity=".6"/>`; });
+      h += `<rect x="28" y="40" width="96" height="120" fill="#cfd6e2" opacity=".18"/>`;
+      for (let i = 0; i < 14; i++) { const x = 34 + (i * 37) % 86, y = 46 + (i * 23) % 96; h += `<line x1="${x}" y1="${y}" x2="${x - 2}" y2="${y + 9}" stroke="#d8e2f0" stroke-width=".8" opacity=".6"/>`; }
+      h += `<path d="M30 158 V150 q30 -6 46 -2 q24 -4 46 0 V158Z" fill="#46623f" opacity=".9"/>`;
+      [[44,146,'#7b8fd6'],[52,142,'#9a86d0'],[104,146,'#7b8fd6'],[96,143,'#b48fd0']].forEach(([x, y, c]) => { h += `<circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`; });
     } else h += `<path d="M32 156 L52 120 L70 156Z M60 156 L84 112 L108 156Z" fill="#7a3b1e" opacity=".9"/>`;
     $('#win').innerHTML = h;
   },

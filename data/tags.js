@@ -26,6 +26,7 @@ NLS.TAGS = {
   'chile':             'チリ',
   'argentina':         'アルゼンチン',
   'southafrica':       '南アフリカ',
+  'europe.other':      '中東欧・ほか（ハンガリー、ジョージア、ギリシャ、スイス）',
   'australia':         'オーストラリア',
   'usa':               'アメリカ',
   'newzealand':        'ニュージーランド',
