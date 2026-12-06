@@ -53,6 +53,21 @@ button.out{opacity:.3;text-decoration:line-through}
 .shopping .item button{min-height:40px;padding:6px 16px;margin-top:6px;border-color:var(--gold);color:var(--gold);text-align:center}
 .shopping .item button[disabled]{opacity:.4;cursor:default;border-color:var(--line);color:var(--mute)}
 .shopping > .say{margin:8px 0 0}
+/* 店の品のイラスト（js/items.js） */
+.item-art{display:block;flex:none;width:72px;height:72px;border-radius:12px;background:radial-gradient(80% 70% at 50% 25%,rgba(255,226,168,.16),transparent 70%),#211b15;border:1px solid var(--line)}
+.shopping .item{display:flex;gap:12px;align-items:flex-start}
+.shopping .item .item-body{flex:1;min-width:0}
+.shopping .item .item-body p{margin:0 0 2px}
+.shopping .item:not(.own) .item-art{filter:saturate(.75) brightness(.9)}
+.shopping .item.own .item-art{border-color:var(--gold);box-shadow:0 0 12px rgba(201,164,92,.25)}
+.bought{text-align:center}
+.bought .item-art.big{width:150px;height:150px;margin:4px auto 6px;border-color:var(--gold);border-radius:18px;animation:art-pop .7s cubic-bezier(.2,1.4,.4,1) both}
+.bought .say{text-align:left}
+@keyframes art-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.own-items{display:flex;flex-wrap:wrap;gap:10px}
+.own-items figure{margin:0;width:80px;text-align:center}
+.own-items .item-art{width:72px;height:72px;margin:0 auto;border-color:var(--gold)}
+.own-items figcaption{font-size:12px;line-height:1.4;color:var(--mute);margin-top:4px}
 .rank{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;font-size:24px;font-weight:800;color:var(--wine);margin:0 0 4px;letter-spacing:.06em}
 .rank.ok{color:var(--ok)}
 .tag{display:inline-block;font-size:12px;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:0 10px;margin-bottom:8px}
@@ -173,6 +188,7 @@ button.mark.on{border-style:solid;background:rgba(201,164,92,.14)}
 .verdict.ok span{color:var(--ok)}
 @keyframes v-pop{from{opacity:0;transform:scale(.6) rotate(-6deg)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.verdict b{animation:none}}
+@media (prefers-reduced-motion:reduce){.bought .item-art.big{animation:none}}
 /* 目指すもの：店の鍵・店長の宿題・謎の手帳（data/goals.js） */
 .card.goal{border-color:var(--gold);background:linear-gradient(#211b15,#191512)}
 .card.goal h3{color:var(--gold2)}
