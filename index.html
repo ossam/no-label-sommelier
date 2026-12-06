@@ -45,12 +45,15 @@ try { if (!['nls-save-v1', 'nls-howto-seen', 'nls-welcome-seen'].some(k => local
       <!-- 窓：季節で変わる（ui.drawWindow） -->
       <g id="win"></g>
       <g id="shelf"></g><g id="rack"></g>
+      <!-- 仕入れ会議で買った店の品（ui.drawDecor）。奥＝壁と天井、手前＝カウンターの上 -->
+      <g id="decorBack"></g>
       <ellipse cx="220" cy="80" rx="200" ry="150" fill="url(#lamp)"/><ellipse cx="470" cy="80" rx="200" ry="150" fill="url(#lamp)"/>
       <!-- 店長と主人公（カウンターの内側） -->
       <g id="staff"></g>
       <!-- カウンター -->
       <rect x="0" y="252" width="640" height="16" fill="#4a2e1c"/><rect x="0" y="252" width="640" height="2" fill="#c9a45c"/>
       <rect x="0" y="268" width="640" height="132" fill="#2a1a11"/><rect x="0" y="300" width="640" height="1.5" fill="#c9a45c" opacity=".45"/>
+      <g id="decorFront"></g>
       <g id="glasses"></g>
       <g id="guests"></g>
       <g id="dark"></g>
@@ -69,6 +72,7 @@ try { if (!['nls-save-v1', 'nls-howto-seen', 'nls-welcome-seen'].some(k => local
 <script src="data/chapters.js"></script>
 <script src="data/prices.js"></script>
 <script src="data/story/common.js"></script>
+<script src="data/regulars.js"></script>
 <script src="data/story/ch01.js"></script>
 <script src="data/questions/ch01.js"></script>
 <script src="data/story/ch02.js"></script>

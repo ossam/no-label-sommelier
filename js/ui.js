@@ -15,7 +15,8 @@ let silAll = false;
 const person = (x, y, o) => NLS.drawPerson(x, y, silAll ? { ...o, sil: true } : o);
 
 // いつもの客の見た目（客ごとの数 g.c で決まる）
-const look = g => { const c = g.c || 0;
+// 常連（g.reg）は、物語の夜と同じ見た目（data/cast.js）
+const look = g => { if (g.reg && NLS.CAST[g.reg.guest]) return NLS.CAST[g.reg.guest]; const c = g.c || 0;
   return { body:['#5a6b8c','#8c5a6b','#6b8c5a','#8c7a5a','#5a8c8a','#7a5a8c','#4a4a52','#a0785a'][c%8],
     hair:['#2a1f1a','#6b4a2a','#1a1a1a','#a07a4a','#4a3428'][c%5], hairStyle:[0,1,3,6,4,0,1,2][c%8],
     skin:['#e8c4a0','#eccaa8','#dcb08a','#e4bc96'][c%4], wear:['shirt','round','open','suit','round','dress','shirt','round'][(c>>1)%8],
@@ -32,7 +33,7 @@ const ui = NLS.ui = {
     $('#staff').innerHTML = (alone ? `<rect x="456" y="244" width="30" height="8" rx="1.5" fill="#f2efe6" opacity=".85"/><rect x="456" y="247" width="30" height="1.2" fill="#cfc8b8"/>`
       : person(470, 228, C.master)) + person(200, 232, C.hero);
   },
-  // バックバー。shop = { shelf: 段ごとのボトル数, rack: 吊るしたグラス, gold: 金色ラベルの一本 }
+  // バックバー。shop = { shelf: 段ごとのボトル数, gold: 金色ラベルの一本 }
   drawShelf(shop = { shelf: 8 }) {
     const n = shop.shelf, cols = ['#3b0d16','#5c1420','#1f3a22','#6b1a2a','#2a2a12','#7a2b14','#1a1f3d','#d8cf8e','#e6cf7d','#c9b26a']; let h = '';
     const bx = i => 170 + i * (430 / (n - 1));
@@ -43,10 +44,28 @@ const ui = NLS.ui = {
         if (gold) h += `<rect x="${bx(i) - 5}" y="${y - 24}" width="10" height="9" fill="#e4cb93"/><rect x="${bx(i) - 6}" y="${y - 38}" width="12" height="38" rx="4" fill="none" stroke="#c9a45c"/>`;
       } });
     $('#shelf').innerHTML = h;
-    let r = '';
-    if (shop.rack) { r = `<rect x="160" y="8" width="450" height="3" fill="#c9a45c" opacity=".7"/>`;
+  },
+  // 仕入れ会議で買った店の品。own は買った品の id の配列（data/chapters.js の SHOP.items）
+  drawDecor(own = []) {
+    const has = id => own.includes(id); let r = '', back = '', front = '';
+    if (has('glass')) { r = `<rect x="160" y="8" width="450" height="3" fill="#c9a45c" opacity=".7"/>`;
       for (let i = 0; i < 12; i++) { const x = 176 + i * 38; r += `<g opacity=".8"><rect x="${x - 1}" y="11" width="2" height="9" fill="#cfd6e6"/><path d="M${x - 8} 34 h16 l-3 -12 q-5 -4 -10 0z" fill="none" stroke="#cfd6e6" stroke-width="1.3"/></g>`; } }
     $('#rack').innerHTML = r;
+    // 黒板（窓の下の壁）
+    if (has('board')) back += `<rect x="34" y="176" width="84" height="62" rx="2" fill="#1d2622" stroke="#8a6a3e" stroke-width="3"/>
+      <g stroke="#e9e2d0" stroke-width="1.4" stroke-linecap="round" opacity=".75"><path d="M44 190 h30"/><path d="M44 202 h42 M92 202 h14"/><path d="M44 214 h36 M92 214 h14"/><path d="M44 226 h28 M92 226 h14"/></g>
+      <path d="M100 186 l4 -6 l4 6" fill="none" stroke="#e4cb93" stroke-width="1.2"/>`;
+    // ペンダントランプ（天井から二つ）
+    if (has('lamp')) [262, 386].forEach(x => { back += `<rect x="${x - .6}" y="0" width="1.2" height="44" fill="#8a7a5a"/><path d="M${x - 15} 60 q0 -16 15 -16 q15 0 15 16z" fill="#b8873a" stroke="#e4cb93" stroke-width="1"/>
+      <ellipse cx="${x}" cy="61" rx="7" ry="3" fill="#ffe2a8"/><ellipse cx="${x}" cy="150" rx="70" ry="95" fill="url(#lamp)"/>`; });
+    // 看板（窓の外、路地に立つ）
+    if (has('sign')) back += `<rect x="38" y="122" width="38" height="30" rx="2" fill="#2b1d12" stroke="#e4cb93" stroke-width="1.2"/>
+      <path d="M50 128 h14 q0 10 -7 12 q-7 -2 -7 -12z" fill="#8e1b2e" stroke="#e4cb93" stroke-width=".8"/><rect x="56.4" y="140" width="1.2" height="7" fill="#e4cb93"/><rect x="52" y="147" width="10" height="1.2" fill="#e4cb93"/>`;
+    // カウンターの上：左端にレコード、右端にチーズの板と一輪挿し
+    if (has('record')) front += `<rect x="14" y="232" width="50" height="20" rx="2" fill="#5a3a22" stroke="#c9a45c" stroke-width=".8"/><ellipse cx="36" cy="236" rx="17" ry="4" fill="#111"/><ellipse cx="36" cy="236" rx="5" ry="1.4" fill="#b8432a"/><path d="M56 234 l-8 3" stroke="#d0d0d0" stroke-width="1.4"/>`;
+    if (has('cheese')) front += `<rect x="566" y="247" width="42" height="5" rx="2" fill="#a0784a"/><path d="M572 247 l12 -10 l4 10z" fill="#f0d27a"/><circle cx="596" cy="244" r="4" fill="#e9b45a"/><circle cx="603" cy="245" r="3" fill="#d9a44a"/>`;
+    if (has('flower')) front += `<rect x="618" y="236" width="8" height="16" rx="3" fill="#cfd6e6" opacity=".7"/><path d="M622 236 q-2 -10 2 -18" stroke="#4a7a3a" stroke-width="1.4" fill="none"/><circle cx="624" cy="216" r="4" fill="#d86a7a"/><circle cx="624" cy="216" r="1.5" fill="#f3e3b5"/>`;
+    $('#decorBack').innerHTML = back; $('#decorFront').innerHTML = front;
   },
   // 窓の外。月ごとに季節を描く（いまは9月〜2月）
   drawWindow(month) {
@@ -148,7 +167,7 @@ const ui = NLS.ui = {
     D.seats.forEach((g, i) => { if (!g) return; const x = SEATX[i];
       h += stool(x) + person(x, 300, { ...look(g), face: g.face || 0 });
       if (!g.served) { const left = patience(g);
-        b += `<button class="bub ${D.sel===i?'sel':''}" data-s="${i}" style="left:${x/640*100}%;top:${(300-74)/400*100}%">${g.ret ? 'また' : '注文'}<i><b style="width:${(left*100).toFixed(0)}%;background:${barColor(left)}"></b></i></button>`; } });
+        b += `<button class="bub ${D.sel===i?'sel':''}" data-s="${i}" style="left:${x/640*100}%;top:${(300-74)/400*100}%">${g.reg ? '常連' : g.ret ? 'また' : '注文'}<i><b style="width:${(left*100).toFixed(0)}%;background:${barColor(left)}"></b></i></button>`; } });
     $('#guests').innerHTML = h; bubs.innerHTML = b;
     bubs.querySelectorAll('[data-s]').forEach(e => e.onclick = () => onSelect(+e.dataset.s));
   },
