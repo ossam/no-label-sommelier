@@ -220,3 +220,36 @@ button.mark.on{border-style:solid;background:rgba(201,164,92,.14)}
 .toast[hidden]{display:none}.toast.show{animation:toastin .4s ease-out}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,12px)}}
 @media(prefers-reduced-motion:reduce){.page.fresh,.toast.show{animation:none}}
+/* 一年の道のり：十三の月の道と、三つの目標の数字（main.js の journey） */
+.journey{border-color:var(--gold);background:linear-gradient(#1f1913,#171310)}
+.journey h3{font-family:"Shippori Mincho B1",serif;color:var(--gold2);font-size:18px;margin:2px 0 4px}
+.journey.sm{margin:10px 0 2px}
+.road{position:relative;list-style:none;display:grid;grid-template-columns:repeat(13,1fr);padding:0;margin:14px 0 6px}
+.road::before,.road::after{content:"";position:absolute;top:11px;left:calc(100%/26);height:2px;border-radius:1px}
+.road::before{right:calc(100%/26);background:var(--line)}
+.road::after{width:calc((100% - 100%/13) * var(--to) / 100);background:var(--gold);animation:j-fill 1.2s .3s ease-out both}
+@keyframes j-fill{from{width:calc((100% - 100%/13) * var(--from) / 100)}}
+.road li{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.road li span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--mute);background:#120f0c;border:1px solid var(--line);font-variant-numeric:tabular-nums;line-height:1}
+.road li.on span{background:var(--gold);border-color:var(--gold2);color:#1a140e}
+.road li.now span{border-color:var(--gold2);color:var(--gold2);box-shadow:0 0 0 3px rgba(228,203,147,.18)}
+.road li.just span{animation:j-pop .6s 1.3s ease-out both}
+.road li.goal span{width:26px;height:26px;margin-top:-2px;font-size:13px;border-color:var(--gold);background:#2a2117}
+.road li.goal.on span{background:var(--gold2)}
+.road li em{width:5px;height:5px;border-radius:50%;background:var(--line)}
+.road li em.got{background:var(--ok);box-shadow:0 0 4px var(--ok)}
+@keyframes j-pop{0%{transform:scale(1)}40%{transform:scale(1.45);box-shadow:0 0 14px var(--gold2)}100%{transform:scale(1)}}
+.j-meters{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 6px}
+.j-m{border:1px solid var(--line);border-radius:8px;background:#120f0c;padding:6px 8px 8px;line-height:1.2;position:relative}
+.j-m small{display:block;font-size:11px;color:var(--mute);white-space:nowrap}
+.j-m b{font-family:"Shippori Mincho B1",serif;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.j-m b span{font-size:12px;color:var(--mute)}
+.j-m i{display:block;height:4px;border-radius:2px;margin-top:5px;background:linear-gradient(90deg,var(--gold) var(--p),var(--line) var(--p))}
+.j-m.solved small{color:var(--ok)}.j-m.solved i{background:var(--ok)}
+.j-bars>p{font-size:12px!important;margin:8px 0 4px!important}
+.j-bars>div{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;align-items:end;height:40px;border-bottom:1px solid var(--line)}
+.j-bars i{display:block;height:var(--h);background:linear-gradient(var(--ok),rgba(134,196,155,.35));border-radius:2px 2px 0 0;animation:j-grow .8s .5s ease-out both;transform-origin:bottom}
+.j-bars i.none{background:none}
+@keyframes j-grow{from{transform:scaleY(0)}}
+.j-next{margin:10px 0 0!important;color:var(--gold2)!important;font-size:14px!important}
+@media (prefers-reduced-motion:reduce){.road::after,.road li.just span,.j-bars i{animation:none}}
