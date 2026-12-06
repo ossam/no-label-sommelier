@@ -5,7 +5,7 @@ const NLS = window.NLS;
 const TRACKS = {
   shop: 'audio/shop.mp3',   // 営業中（タイトル・営業日）
   story: 'audio/story.mp3', // 物語の日
-  makanai: 'audio/shop.mp3', // まかない（閉店後・季節が変わる画面）。営業中と同じ曲なので切り替えずに流れ続ける
+  makanai: 'audio/makanai.mp3', // まかない（閉店後・季節が変わる画面）：曲3「Small Kitchen After Midnight」
 };
 const KEY = 'nls-sound-v1', VOLUME = 0.45, FADE = 1.2;
 
