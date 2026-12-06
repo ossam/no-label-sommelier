@@ -11,7 +11,8 @@ const E = NLS.engine = {
   st: null,   // 物語の日の状態
   ch: null,   // 今の章の設定
 
-  reset() { this.S = { chapter: 1, day: 0, yen: 0, trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, rack: false, gold: false }, cs: this.newStats(0), hist: [], ex: null }; this.D = null; this.st = null; this.setChapter(1); },
+  // cash＝手元のお金（仕入れ会議で使う）、own＝買った店の品（data/chapters.js の SHOP.items の id）
+  reset() { this.S = { chapter: 1, day: 0, yen: 0, cash: 0, own: [], trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, gold: false }, cs: this.newStats(0), hist: [], ex: null }; this.D = null; this.st = null; this.setChapter(1); },
   setChapter(id) { this.S.chapter = id; this.ch = NLS.CHAPTERS.find(c => c.id === id); },
   nextChapter() { return NLS.CHAPTERS.find(c => c.id === this.ch.id + 1) || null; },
   story() { return NLS.STORIES[this.ch.id]; },
@@ -24,6 +25,25 @@ const E = NLS.engine = {
   newStats(trust0) { return { yen: 0, ok: 0, push: 0, cheap: 0, trust0 }; },
   // 一杯の値段（ボトルの注文だけ。客の質問に答える注文は値段なし）
   price(q, ans) { return q.type === 'bottle' ? (NLS.priceOf(ans) || 0) : 0; },
+  // 質問に答える注文の客も、グラスワインを一杯飲んで帰る（店の売上になる）
+  HOUSE: 800,
+
+  // ── 店の経営 ──
+  // 買った品の効き目を足し合わせる（key は pat / hint / n / tip / food / reg）
+  has(id) { return this.S.own.includes(id); },
+  perk(key) { return NLS.SHOP.items.filter(it => this.has(it.id)).reduce((n, it) => n + (it[key] || 0), 0); },
+  canBuy(id) { const it = NLS.SHOP.items.find(it => it.id === id); return !!it && !this.has(id) && this.S.cash >= it.yen; },
+  buy(id) { if (!this.canBuy(id)) return null; const it = NLS.SHOP.items.find(it => it.id === id); this.S.cash -= it.yen; this.S.own.push(id); return it; },
+  // 町のうわさ。信用で決まり、客足と常連の来やすさが変わる
+  buzz(trust = this.S.trust) { return NLS.SHOP.buzz.filter(b => trust >= b.trust).pop(); },
+  // 今夜寄る常連（いなければ null）。前の章までの物語の客から一人
+  pickRegular() {
+    const p = Math.min(.9, this.buzz().reg + (this.buzz().reg ? this.perk('reg') : 0));
+    const list = (NLS.REGULARS || []).filter(r => r.ch < this.ch.id);
+    if (!list.length || Math.random() >= p) return null;
+    const r = pick(list), qs = NLS.QUESTIONS.filter(q => q.chapter === r.ch && !q.scene);
+    return qs.length ? { r, q: pick(qs), at: 1 + Math.floor(Math.random() * 2) } : null;
+  },
 
   // ── 問題 ──
   questions() { return NLS.QUESTIONS.filter(q => q.chapter === this.ch.id); },
@@ -43,9 +63,12 @@ const E = NLS.engine = {
     const cfg = this.ch.days[S.day - 1];
     const used = new Set(S.miss.map(q => q.id));
     const fresh = this.orders().filter(q => !used.has(q.id));
+    // 店の品と町のうわさで、今夜の決まりが少し変わる（cfg は data/chapters.js のまま、tonight に足し算した値）
+    const bz = this.buzz(), reg = this.pickRegular();
+    const tonight = { ...cfg, n: Math.max(3, cfg.n + bz.n + this.perk('n')) + (reg ? 1 : 0), pat: cfg.pat + this.perk('pat') };
     this.D = {
-      cfg, t: 0, next: 1.5, seats: [null, null, null, null, null], sel: null,
-      spawned: 0, ok: 0, ng: 0, lost: 0, yen: 0, push: 0, cheap: 0, hints: cfg.alone ? 0 : this.ch.hints, pause: false, miss: [],
+      cfg: tonight, base: cfg, buzzN: bz.n, reg, regDone: false, tip: 0, t: 0, next: 1.5, seats: [null, null, null, null, null], sel: null,
+      spawned: 0, ok: 0, ng: 0, lost: 0, yen: 0, push: 0, cheap: 0, hints: cfg.alone ? 0 : this.ch.hints + this.perk('hint'), pause: false, miss: [],
       // alone：店長が留守の夜（ヒントなし、店長の絵も出ない）
       // まちがえた客は翌日また来る（同じ注文で再挑戦）
       queue: S.miss.filter(q => !q.scene).slice(0, this.ch.revisitMax),
@@ -65,12 +88,15 @@ const E = NLS.engine = {
     const free = [0, 1, 2, 3, 4].filter(i => !D.seats[i]);
     if (!free.length || D.spawned >= D.cfg.n) return null;
     const i = pick(free);
-    const fromQueue = D.queue.length > 0;
-    const q = fromQueue ? D.queue.shift() : D.pool.shift();
+    // 常連は、二人目か三人目の客として来る
+    const regNow = D.reg && !D.regDone && D.spawned >= D.reg.at;
+    const fromQueue = !regNow && D.queue.length > 0;
+    const q = regNow ? D.reg.q : fromQueue ? D.queue.shift() : D.pool.shift();
     if (!q) return null;
+    if (regNow) D.regDone = true;
     // ret：まちがえた客の再来店。'prev'＝前の章から、'yday'＝前の日から
     const ret = fromQueue ? (q.chapter !== this.ch.id ? 'prev' : 'yday') : '';
-    D.seats[i] = { q, born: D.t, pat: D.cfg.pat, opts: this.options(q), out: [], hint: null, c: Math.floor(Math.random() * 12), ret };
+    D.seats[i] = { q, born: D.t, pat: D.cfg.pat, opts: this.options(q), out: [], hint: null, c: Math.floor(Math.random() * 12), ret: regNow ? '' : ret, reg: regNow ? D.reg.r : null };
     D.spawned++; this.S.seen.add(q.id);
     return i;
   },
@@ -101,14 +127,18 @@ const E = NLS.engine = {
   // 客に出す。結果を返し、時間を止める（closeServe で再開）
   // 出した一杯の値段は、外れでも売上になる（客は飲んで払う）。ただし笑っては帰らない
   // 予算（q.budget）より高い外れは「押しつけ」：売上は跳ねるが、信用は −2
+  // 質問に答える注文はグラスワイン一杯分（HOUSE）。笑って帰った客は、店の品しだいでチップやおつまみ代も置いていく
+  // 常連（g.reg）はやさしいので、まちがえても信用は減らない。答えられたら信用 +1
   serve(i, ans) {
     const D = this.D, S = this.S, cs = S.cs, g = D.seats[i], q = g.q, ok = ans === q.answer;
-    const price = this.price(q, ans), push = !ok && q.budget != null && price > q.budget;
+    const price = this.price(q, ans), push = !ok && !g.reg && q.budget != null && price > q.budget;
+    const glass = q.type === 'bottle' ? 0 : this.HOUSE, tip = ok ? this.perk('tip') + (g.reg ? 500 : 0) : 0, food = ok ? this.perk('food') : 0;
+    const total = price + glass + tip + food;
     g.served = true; g.face = ok ? 1 : -1; D.pause = true; D.sel = null;
-    S.yen += price; D.yen += price; cs.yen += price;
+    S.yen += total; S.cash += total; D.yen += total; cs.yen += total; D.tip += tip + food;
     if (ok) { S.trust += 1; D.ok++; cs.ok++; if (price && price <= 1200) { D.cheap++; cs.cheap++; } }
-    else { S.trust -= push ? 2 : 1; D.ng++; D.miss.push(q); if (push) { D.push++; cs.push++; } }
-    return { ok, q, g, price, push };
+    else { if (!g.reg) S.trust -= push ? 2 : 1; D.ng++; D.miss.push(q); if (push) { D.push++; cs.push++; } }
+    return { ok, q, g, price, push, glass, tip, food, total };
   },
   closeServe(i) { this.D.seats[i] = null; this.D.pause = false; },
 
@@ -186,12 +216,10 @@ const E = NLS.engine = {
     const before = { ...S.shop }, got = NLS.SHOP.steps.filter(s => S.trust >= s.trust);
     S.shop = {
       shelf: Math.max(before.shelf, NLS.SHOP.base + got.reduce((n, s) => n + (s.shelf || 0), 0)),
-      rack: before.rack || got.some(s => s.rack),
       gold: before.gold || got.some(s => s.gold)
     };
     return {
-      trust: S.trust, added: S.shop.shelf - before.shelf,
-      rack: S.shop.rack && !before.rack, gold: S.shop.gold && !before.gold,
+      trust: S.trust, added: S.shop.shelf - before.shelf, gold: S.shop.gold && !before.gold, buzz: this.buzz(),
       revisit: Math.min(S.miss.filter(q => !q.scene).length, this.ch.revisitMax)
     };
   },
@@ -200,7 +228,7 @@ const E = NLS.engine = {
     this.reset(); const S = this.S;
     const before = NLS.QUESTIONS.filter(q => q.chapter < n && !q.scene);
     S.trust = 6 * (n - 1);
-    S.yen = 15000 * (n - 1);
+    S.yen = S.cash = 15000 * (n - 1);
     S.cs = this.newStats(S.trust);
     before.forEach(q => S.seen.add(q.id));
     S.miss = shuffle(before.filter(q => q.chapter === n - 1)).slice(0, 2);
@@ -229,6 +257,9 @@ const E = NLS.engine = {
     this.reset(); const S = this.S, x = d.S;
     this.setChapter(x.chapter);
     Object.assign(S, { day: x.day, yen: x.yen, trust: x.trust, shop: { ...S.shop, ...x.shop } });
+    // 店の経営より前のセーブには cash / own がない。それまでの売上を手元のお金に、吊るしのグラス（rack）は買ったことにする
+    S.cash = x.cash ?? x.yen ?? 0;
+    S.own = x.own || (x.shop && x.shop.rack ? ['glass'] : []);
     // 値段の仕組みより前のセーブには cs / hist がない。そのときは今の信用から数え始める
     S.cs = { ...this.newStats(x.trust), ...(x.cs || {}) }; S.hist = x.hist || []; S.ex = x.ex || null;
     S.miss = (x.miss || []).map(id => this.question(id)).filter(Boolean);
