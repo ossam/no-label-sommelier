@@ -266,16 +266,18 @@ const interlude = r => {
     ui.hud(`<span class="date">${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
     const items = NLS.SHOP.items.map(it => {
       const own = E.has(it.id), can = E.canBuy(it.id);
-      return `<div class="item ${own ? 'own' : ''}"><p><b>${esc(it.name)}</b>　${own ? '店にある' : fmt(it.yen)}</p><p class="hint">${esc(it.effect)}</p>${own ? '' : `<button data-buy="${it.id}" ${can ? '' : 'disabled'}>${can ? '買う' : '売上が足りない'}</button>`}</div>`;
+      return `<div class="item ${own ? 'own' : ''}">${NLS.itemArt(it.id)}<div class="item-body"><p><b>${esc(it.name)}</b>　${own ? '店にある' : fmt(it.yen)}</p><p class="hint">${esc(it.effect)}</p>${own ? '' : `<button data-buy="${it.id}" ${can ? '' : 'disabled'}>${can ? '買う' : '売上が足りない'}</button>`}</div></div>`;
     }).join('');
     ui.view(`<div class="fade"><span class="tag">季節が変わる</span>${text ? `<p class="say">${esc(text)}</p>` : ''}
  ${r.resumed ? '' : growth()}
  <div class="card"><h3>町のうわさ：${esc(bz.label)}</h3><p>${esc(bz.text)}</p></div>
- <div class="card shopping"><h3>仕入れ会議　売上 ${fmt(E.S.cash)}</h3><p class="hint">${esc(T.meeting)}</p>${bought ? `<p class="say">${esc(bought.say)}</p>` : ''}${items}</div>
+ ${bought ? `<div class="card growth grew bought" id="bought">${NLS.itemArt(bought.id, 'big')}<p class="g-kick">店に、新しいものが来た</p><h3>${esc(bought.name)}</h3><p class="say">${esc(bought.say)}</p><p class="hint">${esc(bought.effect)}</p></div>` : ''}
+ <div class="card shopping"><h3>仕入れ会議　売上 ${fmt(E.S.cash)}</h3><p class="hint">${esc(T.meeting)}</p>${items}</div>
  ${ui.mainButton('nx', '店へ')}</div>`);
     ui.box.querySelectorAll('[data-buy]:not([disabled])').forEach(b => b.onclick = () => {
       bought = E.buy(b.dataset.buy); if (!bought) return;
       E.save('chapter'); drawShop(); draw();
+      const c = $('#bought'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
     $('#nx').onclick = () => prologue(0);
   };
@@ -467,7 +469,7 @@ const bookTab = () => {
  <div><small>出会った注文</small><b class="sm">${S.seen.size} / ${total}</b></div><div><small>復習ノート</small><b class="sm">${NLS.notes.list().length}問</b></div><div class="yen"><small>これまでの稼ぎ</small><b>${fmt(S.yen)}</b></div><div class="yen"><small>売上</small><b>${fmt(S.cash)}</b></div></div>
  <p class="hint">第${E.ch.id}章「${esc(E.ch.title)}」　${E.ch.month}月・${esc(E.ch.seasonLabel)}</p>
  <div class="card"><h3>町のうわさ：${esc(E.buzz().label)}</h3><p>${esc(E.buzz().text)}</p><p class="hint">${esc(NLS.COMMON.business.next(S.trust))}</p></div>
- <div class="card"><h3>店の品</h3><p>${S.own.length ? NLS.SHOP.items.filter(it => E.has(it.id)).map(it => esc(it.name)).join('、') : 'まだ何もない。章のあいだの仕入れ会議で買える。'}</p></div>${ledger()}`);
+ <div class="card"><h3>店の品</h3>${S.own.length ? `<div class="own-items">${NLS.SHOP.items.filter(it => E.has(it.id)).map(it => `<figure>${NLS.itemArt(it.id)}<figcaption>${esc(it.name)}</figcaption></figure>`).join('')}</div>` : '<p>まだ何もない。章のあいだの仕入れ会議で買える。</p>'}</div>${ledger()}`);
 };
 const helpTab = () => {
   const snd = NLS.sound;
