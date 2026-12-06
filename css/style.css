@@ -46,6 +46,13 @@ button.out{opacity:.3;text-decoration:line-through}
 .card{border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--panel);margin:0 0 10px}
 .card h3{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;margin:0 0 2px;font-size:16px}
 .card p{margin:0;color:var(--mute);font-size:14px}
+/* 仕入れ会議（章のあいだ） */
+.shopping .item{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:8px}
+.shopping .item p b{color:var(--ink)}
+.shopping .item.own p b{color:var(--gold)}
+.shopping .item button{min-height:40px;padding:6px 16px;margin-top:6px;border-color:var(--gold);color:var(--gold);text-align:center}
+.shopping .item button[disabled]{opacity:.4;cursor:default;border-color:var(--line);color:var(--mute)}
+.shopping > .say{margin:8px 0 0}
 .rank{font-family:"Shippori Mincho B1","Cormorant Garamond",serif;font-size:24px;font-weight:800;color:var(--wine);margin:0 0 4px;letter-spacing:.06em}
 .rank.ok{color:var(--ok)}
 .tag{display:inline-block;font-size:12px;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:0 10px;margin-bottom:8px}
