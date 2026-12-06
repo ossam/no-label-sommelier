@@ -12,7 +12,7 @@ const E = NLS.engine = {
   ch: null,   // 今の章の設定
 
   // cash＝売上（画面の呼び方。仕入れ会議で使うと減る。yen は使っても減らない、これまでの稼ぎ）、own＝買った店の品（data/chapters.js の SHOP.items の id）
-  reset() { this.S = { chapter: 1, day: 0, yen: 0, cash: 0, own: [], trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, gold: false }, cs: this.newStats(0), hist: [], ex: null }; this.D = null; this.st = null; this.setChapter(1); },
+  reset() { this.S = { chapter: 1, day: 0, yen: 0, cash: 0, own: [], trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, gold: false }, cs: this.newStats(0), hist: [], ex: null, tasks: [], clues: [], clueSeen: 0 }; this.D = null; this.st = null; this.setChapter(1); },
   setChapter(id) { this.S.chapter = id; this.ch = NLS.CHAPTERS.find(c => c.id === id); },
   nextChapter() { return NLS.CHAPTERS.find(c => c.id === this.ch.id + 1) || null; },
   story() { return NLS.STORIES[this.ch.id]; },
@@ -21,8 +21,9 @@ const E = NLS.engine = {
   storyObj(n = this.st ? this.st.n : 0) { const s = this.story(); return s.stories ? s.stories[n] : s.story; },
   storyDate(n = this.st ? this.st.n : 0) { return this.storyObj(n).date || this.ch.storyDate; },
   // 章ごとの成績。yen=売上、ok=笑って帰った客、push=予算を超えた外れを出した客、cheap=¥1,200以下の一杯で笑わせた客、trust0=章のはじめの評判
+  // lost=待ちきれずに帰った客、best=物語の日をいちばんの結末で終えた回数、her=名取さんの偵察に答えた回数、alone=店長のいない夜に笑わせた客（店長の宿題に使う）
   // hist には終わった章の成績が並ぶ（章の終わりの画面で、値段で選ばなくなっていく様子を見せる）
-  newStats(trust0) { return { yen: 0, ok: 0, push: 0, cheap: 0, trust0 }; },
+  newStats(trust0) { return { yen: 0, ok: 0, push: 0, cheap: 0, lost: 0, best: 0, her: 0, alone: 0, trust0 }; },
   // 一杯の値段（ボトルの注文だけ。客の質問に答える注文は値段なし）
   price(q, ans) { return q.type === 'bottle' ? (NLS.priceOf(ans) || 0) : 0; },
   // 質問に答える注文の客も、グラスワインを一杯飲んで帰る（店の売上になる）
@@ -119,7 +120,7 @@ const E = NLS.engine = {
     }
     D.seats.forEach((g, i) => {
       if (g && !g.served && D.t - g.born >= g.pat) {
-        this.S.trust -= 1; D.lost++; D.miss.push(g.q); D.seats[i] = null;
+        this.S.trust -= 1; D.lost++; this.S.cs.lost++; D.miss.push(g.q); D.seats[i] = null;
         if (D.sel === i) D.sel = null;
         ev.push({ type: 'leave', seat: i });
       }
@@ -142,7 +143,7 @@ const E = NLS.engine = {
     const total = price + glass + tip + food;
     g.served = true; g.face = ok ? 1 : -1; D.pause = true; D.sel = null;
     S.yen += total; S.cash += total; D.yen += total; cs.yen += total; D.tip += tip + food;
-    if (ok) { S.trust += 1; D.ok++; cs.ok++; if (price && price <= 1200) { D.cheap++; cs.cheap++; } }
+    if (ok) { S.trust += 1; D.ok++; cs.ok++; if (D.cfg.alone) cs.alone++; if (price && price <= 1200) { D.cheap++; cs.cheap++; } }
     else { if (!g.reg) S.trust -= push ? 2 : 1; D.ng++; D.miss.push(q); if (push) { D.push++; cs.push++; } }
     return { ok, q, g, price, push, glass, tip, food, total };
   },
@@ -161,6 +162,7 @@ const E = NLS.engine = {
   heroineAnswer(ans) {
     const q = this.heroineQuestion(), ok = ans === q.answer;
     this.S.trust += ok ? 2 : -1;
+    if (ok) this.S.cs.her++;
     if (!ok) this.D.miss.push(q);
     return ok;
   },
@@ -238,11 +240,48 @@ const E = NLS.engine = {
     S.yen = S.cash = 15000 * (n - 1);
     S.cs = this.newStats(S.trust);
     before.forEach(q => S.seen.add(q.id));
+    S.clues = this.pastClues(n, 0, 'chapter'); S.clueSeen = S.clues.length;
     S.miss = shuffle(before.filter(q => q.chapter === n - 1)).slice(0, 2);
     this.setChapter(n - 1);
     const r = this.advanceChapter(); S.hist = [];   // 試作の近道では、前の章の成績は残さない
     return r;
   },
+
+  // ── 目指すもの（data/goals.js）：店の鍵、謎の手帳、店長の宿題 ──
+  // 店の鍵まで、あと何か月（終章の月を含めて数える）
+  monthsLeft() { return (NLS.GOAL.lastMonth - this.ch.month + 12) % 12 + 1; },
+  // 謎の手帳。at（'day1'〜'day3' / 'story' / 'finale'）の時に増えるページを足し、新しく増えたページを返す
+  addClues(at) {
+    const S = this.S, got = (NLS.CLUES || []).filter(c => c.ch === this.ch.id && c.at === at && !S.clues.includes(c.id));
+    got.forEach(c => S.clues.push(c.id));
+    return got;
+  },
+  clues() { return (NLS.CLUES || []).filter(c => this.S.clues.includes(c.id)); },
+  solved() { return this.clues().some(c => c.solved); },
+  // 手帳の追加より前のセーブには clues がない。章と日付から、もう気づいているはずのページを数える
+  // point が 'finale' 以降なら、その章の物語の日と章の終わりのページも
+  pastClues(chapter, day, point) {
+    const late = ['finale', 'story2', 'exam', 'finale-exam'].includes(point);
+    return (NLS.CLUES || []).filter(c => c.ch < chapter || (c.ch === chapter && (/^day/.test(c.at) ? +c.at.slice(3) <= day : late))).map(c => c.id);
+  },
+  // 店長の宿題。今の章の宿題と、その進み具合 { have, need, done, broken }（broken＝もう達成できない）
+  task() { return (NLS.TASKS || {})[this.ch.id] || null; },
+  taskProgress(t = this.task()) {
+    if (!t) return null;
+    const cs = this.S.cs, n = t.n;
+    const v = { ok: cs.ok, best: cs.best, cheap: cs.cheap, her: cs.her, alone: cs.alone, trust: this.S.trust - cs.trust0, nopush: cs.ok, nolost: cs.ok, clean: cs.ok }[t.kind] || 0;
+    const broken = (t.kind === 'nopush' && cs.push > 0) || (t.kind === 'nolost' && cs.lost > 0) || (t.kind === 'clean' && (cs.push > 0 || cs.lost > 0));
+    return { have: Math.max(0, v), need: n, done: !broken && v >= n, broken, finished: this.S.tasks.includes(this.ch.id) };
+  },
+  // 章の終わりに宿題を見る。はじめて達成したら、小遣いを売上に足す。{ t, p, fresh } を返す
+  finishTask() {
+    const t = this.task(); if (!t) return null;
+    const p = this.taskProgress(t), fresh = p.done && !this.S.tasks.includes(this.ch.id);
+    if (fresh) { this.S.tasks.push(this.ch.id); this.S.cash += t.yen; this.S.yen += t.yen; }
+    return { t, p: { ...p, finished: p.finished || fresh }, fresh };
+  },
+  // もらった品の一覧（章の順）
+  gifts() { return this.S.tasks.slice().sort((a, b) => a - b).map(id => ({ id, ...NLS.TASKS[id] })).filter(t => t.gift); },
 
   // ── セーブ（ブラウザに保存） ──
   // point：どこから再開するか。'day'＝閉店後（次は翌日か物語の日）、'chapter'＝章のはじめ、'finale'＝章の終わり、'story2'＝二夜目の物語の日のはじめ、'exam'＝終章の総ざらいの、客を迎えるところ
@@ -269,6 +308,10 @@ const E = NLS.engine = {
     S.own = x.own || (x.shop && x.shop.rack ? ['glass'] : []);
     // 値段の仕組みより前のセーブには cs / hist がない。そのときは今の評判から数え始める
     S.cs = { ...this.newStats(x.trust), ...(x.cs || {}) }; S.hist = x.hist || []; S.ex = x.ex || null;
+    // 目指すもの（手帳・宿題）より前のセーブには tasks / clues がない。宿題はなし、手帳はもう気づいたはずのページから
+    S.tasks = x.tasks || [];
+    S.clues = x.clues || this.pastClues(x.chapter, x.day, d.point);
+    S.clueSeen = x.clueSeen ?? S.clues.length;
     S.miss = (x.miss || []).map(id => this.question(id)).filter(Boolean);
     S.seen = new Set((x.seen || []).filter(id => this.question(id)));
     return d.point;
@@ -276,6 +319,8 @@ const E = NLS.engine = {
   storyEnding(k) {
     const e = this.storyObj().endings.find(e => e.k === k && this.st.d >= (e.minD ?? -Infinity));
     this.S.trust += e.trust;
+    // いちばんの結末（その夜の結末でいちばん評判が上がるもの）なら、店長の宿題に数える
+    if (e.trust > 0 && e.trust === Math.max(...this.storyObj().endings.map(x => x.trust))) this.S.cs.best++;
     return { ...e, cards: this.st.cards };
   }
 };
