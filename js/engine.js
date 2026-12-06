@@ -11,7 +11,7 @@ const E = NLS.engine = {
   st: null,   // 物語の日の状態
   ch: null,   // 今の章の設定
 
-  // cash＝手元のお金（仕入れ会議で使う）、own＝買った店の品（data/chapters.js の SHOP.items の id）
+  // cash＝お金（仕入れ会議で使う）、own＝買った店の品（data/chapters.js の SHOP.items の id）
   reset() { this.S = { chapter: 1, day: 0, yen: 0, cash: 0, own: [], trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, gold: false }, cs: this.newStats(0), hist: [], ex: null }; this.D = null; this.st = null; this.setChapter(1); },
   setChapter(id) { this.S.chapter = id; this.ch = NLS.CHAPTERS.find(c => c.id === id); },
   nextChapter() { return NLS.CHAPTERS.find(c => c.id === this.ch.id + 1) || null; },
@@ -20,7 +20,7 @@ const E = NLS.engine = {
   storyCount() { const s = this.story(); return s.stories ? s.stories.length : 1; },
   storyObj(n = this.st ? this.st.n : 0) { const s = this.story(); return s.stories ? s.stories[n] : s.story; },
   storyDate(n = this.st ? this.st.n : 0) { return this.storyObj(n).date || this.ch.storyDate; },
-  // 章ごとの成績。yen=売上、ok=笑って帰った客、push=予算を超えた外れを出した客、cheap=¥1,200以下の一杯で笑わせた客、trust0=章のはじめの信用
+  // 章ごとの成績。yen=売上、ok=笑って帰った客、push=予算を超えた外れを出した客、cheap=¥1,200以下の一杯で笑わせた客、trust0=章のはじめの評判
   // hist には終わった章の成績が並ぶ（章の終わりの画面で、値段で選ばなくなっていく様子を見せる）
   newStats(trust0) { return { yen: 0, ok: 0, push: 0, cheap: 0, trust0 }; },
   // 一杯の値段（ボトルの注文だけ。客の質問に答える注文は値段なし）
@@ -34,7 +34,7 @@ const E = NLS.engine = {
   perk(key) { return NLS.SHOP.items.filter(it => this.has(it.id)).reduce((n, it) => n + (it[key] || 0), 0); },
   canBuy(id) { const it = NLS.SHOP.items.find(it => it.id === id); return !!it && !this.has(id) && this.S.cash >= it.yen; },
   buy(id) { if (!this.canBuy(id)) return null; const it = NLS.SHOP.items.find(it => it.id === id); this.S.cash -= it.yen; this.S.own.push(id); return it; },
-  // 町のうわさ。信用で決まり、客足と常連の来やすさが変わる
+  // 町のうわさ。評判で決まり、客足と常連の来やすさが変わる
   buzz(trust = this.S.trust) { return NLS.SHOP.buzz.filter(b => trust >= b.trust).pop(); },
   // 今夜寄る常連（いなければ null）。前の章までの物語の客から一人
   pickRegular() {
@@ -126,9 +126,9 @@ const E = NLS.engine = {
 
   // 客に出す。結果を返し、時間を止める（closeServe で再開）
   // 出した一杯の値段は、外れでも売上になる（客は飲んで払う）。ただし笑っては帰らない
-  // 予算（q.budget）より高い外れは「押しつけ」：売上は跳ねるが、信用は −2
+  // 予算（q.budget）より高い外れは「押しつけ」：売上は跳ねるが、評判は −2
   // 質問に答える注文はグラスワイン一杯分（HOUSE）。笑って帰った客は、店の品しだいでチップやおつまみ代も置いていく
-  // 常連（g.reg）はやさしいので、まちがえても信用は減らない。答えられたら信用 +1
+  // 常連（g.reg）はやさしいので、まちがえても評判は減らない。答えられたら評判 +1
   serve(i, ans) {
     const D = this.D, S = this.S, cs = S.cs, g = D.seats[i], q = g.q, ok = ans === q.answer;
     const price = this.price(q, ans), push = !ok && !g.reg && q.budget != null && price > q.budget;
@@ -207,9 +207,9 @@ const E = NLS.engine = {
   examDone() { return !!this.S.ex && this.S.ex.i >= this.S.ex.ids.length; },
 
   // ── 章が変わる ──
-  // 次の章へ進め、そこまでの信用で店を育てる。章のあいだの画面に出す内容を返す
+  // 次の章へ進め、そこまでの評判で店を育てる。章のあいだの画面に出す内容を返す
   advanceChapter() {
-    const S = this.S, next = this.nextChapter();
+    const S = this.S, next = this.nextChapter(), trust0 = S.cs.trust0, yen = S.cs.yen;
     S.hist.push({ id: this.ch.id, ...S.cs, trust: S.trust - S.cs.trust0 });
     S.cs = this.newStats(S.trust);
     this.setChapter(next.id); S.day = 0;
@@ -219,11 +219,12 @@ const E = NLS.engine = {
       gold: before.gold || got.some(s => s.gold)
     };
     return {
-      trust: S.trust, added: S.shop.shelf - before.shelf, gold: S.shop.gold && !before.gold, buzz: this.buzz(),
+      trust: S.trust, gain: S.trust - trust0, yen, added: S.shop.shelf - before.shelf, gold: S.shop.gold && !before.gold,
+      buzz: this.buzz(), buzzUp: this.buzz().trust > this.buzz(trust0).trust,
       revisit: Math.min(S.miss.filter(q => !q.scene).length, this.ch.revisitMax)
     };
   },
-  // 試作用：第n章から始める（前の章までで信用を章ごとに+6、前の章で2人まちがえた状態）
+  // 試作用：第n章から始める（前の章までで評判を章ごとに+6、前の章で2人まちがえた状態）
   jumpToChapter(n) {
     this.reset(); const S = this.S;
     const before = NLS.QUESTIONS.filter(q => q.chapter < n && !q.scene);
@@ -257,10 +258,10 @@ const E = NLS.engine = {
     this.reset(); const S = this.S, x = d.S;
     this.setChapter(x.chapter);
     Object.assign(S, { day: x.day, yen: x.yen, trust: x.trust, shop: { ...S.shop, ...x.shop } });
-    // 店の経営より前のセーブには cash / own がない。それまでの売上を手元のお金に、吊るしのグラス（rack）は買ったことにする
+    // 店の経営より前のセーブには cash / own がない。それまでの売上をお金に、吊るしのグラス（rack）は買ったことにする
     S.cash = x.cash ?? x.yen ?? 0;
     S.own = x.own || (x.shop && x.shop.rack ? ['glass'] : []);
-    // 値段の仕組みより前のセーブには cs / hist がない。そのときは今の信用から数え始める
+    // 値段の仕組みより前のセーブには cs / hist がない。そのときは今の評判から数え始める
     S.cs = { ...this.newStats(x.trust), ...(x.cs || {}) }; S.hist = x.hist || []; S.ex = x.ex || null;
     S.miss = (x.miss || []).map(id => this.question(id)).filter(Boolean);
     S.seen = new Set((x.seen || []).filter(id => this.question(id)));

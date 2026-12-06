@@ -133,3 +133,43 @@ button.mark.on{border-style:solid;background:rgba(201,164,92,.14)}
 .dock{bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom),6px))}
 .ov .dock{bottom:0;padding-bottom:calc(14px + max(env(safe-area-inset-bottom),6px))}
 .tabp{bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom),6px));padding-top:calc(22px + env(safe-area-inset-top))}
+
+/* 店の変化：育ったものを、ひとつずつ灯す */
+.growth{position:relative;overflow:hidden;padding:14px 16px 12px}
+.growth.grew{border-color:var(--gold);background:radial-gradient(120% 90% at 50% 0,rgba(228,203,147,.16),transparent 60%),var(--panel);box-shadow:0 0 24px rgba(201,164,92,.18)}
+.growth.grew::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,240,200,.18) 48%,transparent 66%);transform:translateX(-100%);animation:g-shine 1.6s .3s ease-out forwards;pointer-events:none}
+.g-kick{font-size:12px!important;color:var(--gold)!important;letter-spacing:.1em}
+.growth h3{font-size:20px;color:var(--gold2);margin:2px 0 8px}
+.g-stats{display:flex;gap:10px;margin:0 0 10px}
+.g-stats>div{flex:1;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:rgba(0,0,0,.25)}
+.g-stats small{display:block;font-size:11px;color:var(--mute)}
+.g-stats b{display:block;font-size:24px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+.g-stats .g-count{color:var(--ok)}
+.g-stats span{font-size:12px;color:var(--gold)}
+.g-list{list-style:none;margin:0;padding:0}
+.g-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px dashed var(--line);opacity:0;animation:g-up .5s ease-out forwards}
+.g-row p{color:var(--ink)!important;font-size:14px}
+.g-row:not(.up):not(.gold) p{color:var(--mute)!important}
+.g-ico{flex:0 0 46px;display:flex;justify-content:center;align-items:flex-end;gap:1px;height:40px}
+.g-sym{font-size:22px;color:var(--gold2);line-height:40px}
+.g-row:not(.up):not(.gold) .g-sym{color:var(--mute)}
+.g-btl{opacity:0;animation:g-drop .45s cubic-bezier(.3,1.6,.5,1) forwards}
+.g-row.gold .g-ico{filter:drop-shadow(0 0 6px rgba(228,203,147,.8))}
+.g-row.gold .g-btl use{stroke:#e4cb93;stroke-width:1.2}
+#shelf .fresh{opacity:0;animation:g-shelf .7s cubic-bezier(.3,1.5,.5,1) forwards}
+#shelf .fresh use{filter:drop-shadow(0 0 4px rgba(255,226,150,.9))}
+@keyframes g-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes g-drop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes g-shelf{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+@keyframes g-shine{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.g-row,.g-btl,#shelf .fresh{animation:none;opacity:1}.growth.grew::before{display:none}}
+
+/* 一杯を出したあとの、当たり外れの印 */
+.verdict{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+.verdict b{display:inline-block;font-size:17px;padding:2px 14px;border-radius:99px;letter-spacing:.06em;animation:v-pop .45s cubic-bezier(.3,1.6,.5,1) both}
+.verdict.ok b{background:var(--ok);color:#10200f;box-shadow:0 0 14px rgba(134,196,155,.45)}
+.verdict.ng b{background:transparent;color:#e36a7c;border:1.5px solid #e36a7c}
+.verdict span{font-size:13px;color:var(--mute)}
+.verdict.ok span{color:var(--ok)}
+@keyframes v-pop{from{opacity:0;transform:scale(.6) rotate(-6deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.verdict b{animation:none}}

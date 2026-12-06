@@ -34,14 +34,17 @@ const ui = NLS.ui = {
       : person(470, 228, C.master)) + person(200, 232, C.hero);
   },
   // バックバー。shop = { shelf: 段ごとのボトル数, gold: 金色ラベルの一本 }
-  drawShelf(shop = { shelf: 8 }) {
+  // fresh：この章で増えた本数（段ごと）。新しいボトルが上から降りてきて光る。newGold：金色の一本も光らせる
+  drawShelf(shop = { shelf: 8 }, fresh = 0, newGold = false) {
     const n = shop.shelf, cols = ['#3b0d16','#5c1420','#1f3a22','#6b1a2a','#2a2a12','#7a2b14','#1a1f3d','#d8cf8e','#e6cf7d','#c9b26a']; let h = '';
     const bx = i => 170 + i * (430 / (n - 1));
     [96, 172].forEach((y, ri) => { h += `<rect x="150" y="${y}" width="470" height="5" fill="#3a2a1c"/><rect x="150" y="${y}" width="470" height="1.2" fill="#c9a45c"/>`;
       for (let i = 0; i < n; i++) {
         const gold = shop.gold && ri === 0 && i === n - 1;
-        h += `<use href="#btl" x="${bx(i)}" y="${y}" fill="${gold ? '#1a1410' : cols[(i + ri * 3) % (n > 8 ? cols.length : 8)]}"/>`;
+        const nw = (fresh && i >= n - fresh - (shop.gold && ri === 0 ? 1 : 0) && !gold) || (gold && newGold);
+        h += `<g ${nw ? `class="fresh" style="animation-delay:${.6 + (i % 4) * .15 + ri * .2}s"` : ''}><use href="#btl" x="${bx(i)}" y="${y}" fill="${gold ? '#1a1410' : cols[(i + ri * 3) % (n > 8 ? cols.length : 8)]}"/>`;
         if (gold) h += `<rect x="${bx(i) - 5}" y="${y - 24}" width="10" height="9" fill="#e4cb93"/><rect x="${bx(i) - 6}" y="${y - 38}" width="12" height="38" rx="4" fill="none" stroke="#c9a45c"/>`;
+        h += '</g>';
       } });
     $('#shelf').innerHTML = h;
   },
