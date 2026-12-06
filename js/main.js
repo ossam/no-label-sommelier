@@ -228,10 +228,17 @@ const finale = () => {
   E.save('finale');
   drawShop(); ui.clearGuests(); ui.clearGlasses(); storyHud();
   ui.view(`<div class="fade"><span class="tag">${chName(E.ch)}　${esc(E.ch.title)}　おわり</span><p class="say">${esc(f.text)}</p>
- ${tk ? taskResult(tk) : ''}${keyCard(!next)}
+ ${ui.mainButton('nx', '一年の道のりを見る')}</div>`);
+  window.scrollTo({ top: 0 }); clueToast(found);
+  $('#nx').onclick = () => progress(tk, next, f);
+};
+// 章の終わり、二枚目：宿題の結果と、一年の道のり（どこまで来たか）、帳面
+const progress = (tk, next, f) => {
+  ui.view(`<div class="fade"><span class="tag">${chName(E.ch)}　おわり</span>
+ ${next ? '' : keyCard()}${journey({ end: true, full: true })}${tk ? taskResult(tk) : ''}
  <p class="hint">評判 ${E.S.trust}　これまでの稼ぎ ${fmt(E.S.yen)}　売上 ${fmt(E.S.cash)}</p>${ledger()}
  ${next ? ui.mainButton('nx', `${chName(next)}「${next.title}」へ`) : ui.mainButton('re', '最初から遊ぶ')}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>`);
-  window.scrollTo({ top: 0 }); clueToast(found);
+  window.scrollTo({ top: 0 });
   if (next) $('#nx').onclick = () => interlude(E.advanceChapter());
   else $('#re').onclick = () => { E.clearSave(); E.reset(); title(); };
 };
@@ -292,7 +299,7 @@ const countUp = () => {
 
 // ── 目指すもの：店の鍵、謎の手帳、店長の宿題（data/goals.js） ──
 const G = () => NLS.GOAL;
-const keyLeft = () => `${esc(G().name)}まで、あと${E.monthsLeft()}か月`;
+const keyLeft = () => `${esc(G().name)}まで、あと${NLS.CHAPTERS.length - E.ch.id + 1}章`;   // いまの章もふくめて数える
 // 宿題の進み具合（数字と、達成・もう無理の印）
 const taskState = (t, p) => p.finished || p.done ? '<b class="tk-ok">達成</b>' : p.broken ? '<b class="tk-ng">今月はもう届かない</b>' : `<b>${Math.min(p.have, p.need)} / ${p.need}</b>`;
 const taskLine = () => { const t = E.task(); if (!t) return ''; const p = E.taskProgress(t); return `<p class="tk-line"><span>店長の宿題</span>${esc(t.text)}　${taskState(t, p)}</p>`; };
@@ -302,16 +309,40 @@ const taskIntro = () => {
   bgm('shop'); drawHud();
   ui.view(`<div class="fade"><div class="card goal"><p class="g-kick">${first ? '店長との約束' : keyLeft()}</p><h3>${first ? esc(G().promise) : `${E.ch.month}月の、店長の宿題`}</h3>
  ${first ? `<p>${esc(G().text)}</p><p class="tk-head">${E.ch.month}月の、店長の宿題</p>` : ''}<p class="tk-text">${esc(t.text)}</p>
- <p class="hint">章の終わりまでに達成すると、店長から品物と小遣い（${fmt(t.yen)}）がもらえる。下の「手帳」でいつでも見られる。</p></div>
+ ${first ? '' : journey()}<p class="hint">章の終わりまでに達成すると、店長から品物と小遣い（${fmt(t.yen)}）がもらえる。下の「手帳」でいつでも見られる。</p></div>
  ${ui.mainButton('nx', first ? '最初の夜へ' : '店を開ける')}</div>`);
   window.scrollTo({ top: 0 }); $('#nx').onclick = startDay;
 };
 // 章の終わり：宿題の結果
 const taskResult = ({ t, p, fresh }) => `<div class="card goal ${p.finished ? 'won' : ''}"><p class="g-kick">店長の宿題</p><h3>${esc(t.text)}　${taskState(t, p)}</h3>
  ${p.finished ? `<p class="say">${esc(t.say)}</p><p class="hint">もらったもの：${esc(t.gift)}${fresh ? `　小遣い ${fmt(t.yen)}（売上に入った）` : ''}</p>` : `<p class="hint">今月は、届かなかった。店長は何も言わず、コインを一回だけ弾いた。</p>`}</div>`;
-// 章の終わり：鍵まであと何か月。最後の章なら、約束の鍵
-const keyCard = last => last ? `<div class="card goal won key"><p class="g-kick">店長との約束</p><h3>🔑 ${esc(G().name)}を、受けとった</h3><p>${esc(G().done)}</p></div>`
-  : `<p class="tk-line"><span>約束</span>${E.monthsLeft() > 1 ? `${esc(G().name)}まで、あと${E.monthsLeft() - 1}か月` : '次は、一周年の夜'}</p>`;
+// 最後の章の終わり：約束の鍵
+const keyCard = () => `<div class="card goal won key"><p class="g-kick">店長との約束</p><h3>🔑 ${esc(G().name)}を、受けとった</h3><p>${esc(G().done)}</p></div>`;
+
+// 一年の道のり：十三の月を一本の道に並べ、どこまで来たかを見せる（章の終わり・章のはじめ・手帳）
+// end＝その章を終えたところ（今の章まで灯す）。full＝三つの目標の数字と、笑顔にした客の伸びも出す
+const journey = ({ end = false, full = false } = {}) => {
+  const S = E.S, chs = NLS.CHAPTERS, n = chs.length, cur = E.ch.id, done = end ? cur : cur - 1;
+  const stops = chs.map(c => {
+    const k = c.id <= done ? 'on' : c.id === cur ? 'now' : '';
+    const star = NLS.TASKS[c.id] ? `<em class="${S.tasks.includes(c.id) ? 'got' : ''}"></em>` : '';
+    return `<li class="${k} ${c.final ? 'goal' : ''} ${end && c.id === cur ? 'just' : ''}" title="${esc(chName(c))}　${esc(c.title)}"><span>${c.final ? '🔑' : c.month}</span>${star}</li>`;
+  }).join('');
+  const pct = Math.max(0, done - 1) / (n - 1) * 100, from = end ? Math.max(0, done - 2) / (n - 1) * 100 : pct;
+  const road = `<ol class="road" style="--from:${from}%;--to:${pct}%">${stops}</ol>`;
+  const next = end ? E.nextChapter() : null, left = n - done;
+  if (!full) return `<div class="journey sm">${road}</div>`;
+  const head = end ? (next ? `${chName(E.ch)}まで、きた。鍵まで、あと${left}章` : '一年を、歩ききった') : `いまは${chName(E.ch)}　鍵まで、あと${left}章`;
+  const got = E.clues().length, tasks = Object.keys(NLS.TASKS).length, won = S.tasks.length;
+  const rows = [...S.hist, ...(end ? [{ id: cur, ...S.cs }] : [])], max = Math.max(5, ...rows.map(h => h.ok));
+  const bars = chs.map(c => { const h = rows.find(r => r.id === c.id); return `<i style="--h:${h && h.ok ? Math.max(6, h.ok / max * 100) : 0}%" class="${h ? '' : 'none'}" title="${esc(chName(c))}${h ? `　${h.ok}人` : ''}"></i>`; }).join('');
+  const smiles = rows.reduce((a, h) => a + h.ok, 0);
+  const meter = (ico, label, v, all, k = '') => `<div class="j-m ${k}"><small>${ico} ${label}</small><b>${v}<span> / ${all}</span></b><i style="--p:${v / all * 100}%"></i></div>`;
+  return `<div class="card journey ${end ? 'end' : ''}"><p class="g-kick">一年の道のり${end ? `　${esc(chName(E.ch))}をおえて` : ''}</p><h3>${esc(head)}</h3>${road}
+ <div class="j-meters">${meter('🔑', 'おえた章', done, n)}${meter('✎', E.solved() ? '謎はとけた' : '謎の手帳', got, NLS.CLUES.length, E.solved() ? 'solved' : '')}${meter('★', '宿題', won, tasks)}</div>
+ ${rows.length ? `<div class="j-bars"><p>笑顔にした客　これまで ${smiles}人</p><div>${bars}</div></div>` : ''}
+ ${next ? `<p class="j-next">次は　${next.month}月・${esc(chName(next))}「${esc(next.title)}」</p>` : ''}</div>`;
+};
 
 // 謎の手帳に新しいページが増えたら、画面の下に小さく知らせる（押すと手帳が開く）
 const toast = $('#toast');
@@ -441,14 +472,13 @@ const noteCard = (q, extra = '') => `<div class="card note-q"><span class="tag">
 const diaryTab = () => {
   const S = E.S, M = NLS.MYSTERY, got = E.clues(), all = NLS.CLUES, solved = E.solved(), t = E.task();
   const seen = S.clueSeen; S.clueSeen = got.length; drawTabs();
-  const months = 12, left = E.monthsLeft(), done = months - left;
-  const dots = Array.from({ length: months }, (_, i) => `<i class="${i < done ? 'on' : i === done ? 'now' : ''}" title="${(8 + i) % 12 + 1}月"></i>`).join('');
   const pages = all.map((c, i) => S.clues.includes(c.id)
     ? `<div class="page ${c.solved ? 'solved' : ''} ${i >= seen && got.indexOf(c) >= seen ? 'fresh' : ''}"><p class="p-no">${i + 1}　${NLS.CHAPTERS.find(x => x.id === c.ch).month}月</p><h4>${esc(c.title)}</h4><p>${esc(c.text)}</p></div>`
     : `<div class="page blank"><p class="p-no">${i + 1}</p><h4>？？？</h4><p>まだ、書いていないページ。</p></div>`).join('');
   const gifts = E.gifts();
   panel('手帳', `<div class="card goal key"><p class="g-kick">店長との約束</p><h3>${esc(G().promise)}</h3><p>${esc(G().text)}</p>
- <div class="months" aria-label="一年のうち${done}か月">${dots}</div><p class="hint">${E.ch.final ? '今月の終わりで、一年になる。' : `${keyLeft()}（${E.ch.month}月）`}</p></div>
+ ${E.ch.final ? '<p class="hint">今月の終わりで、一年になる。</p>' : ''}</div>
+ ${journey({ full: true })}
  ${t ? `<div class="card goal"><p class="g-kick">${E.ch.month}月の、店長の宿題</p><h3>${esc(t.text)}　${taskState(t, E.taskProgress(t))}</h3><p class="hint">達成すると：${esc(t.gift)}と小遣い ${fmt(t.yen)}</p></div>` : ''}
  <div class="card mystery ${solved ? 'solved' : ''}"><p class="g-kick">謎　${got.length} / ${all.length}ページ</p><h3>${esc(M.title)}</h3><p class="hint">${esc(solved ? M.solvedLead : M.lead)}</p>
  ${got.length ? pages : `<p class="say dim">まだ、何も書いていない。……店長の手元を、よく見ておこう。</p>`}</div>
