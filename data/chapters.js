@@ -15,7 +15,7 @@ NLS.CHAPTERS = [
       { date:5, n:5, pat:45, gap:[5,10] }
     ],
     storyDate: 6,   // 物語の日
-    hints: 2,       // 一晩に店長に聞ける回数
+    hints: 1,       // 一晩に店長に聞ける回数（吊るしのグラスを買うと＋1）
     revisitMax: 2   // まちがえた客が翌日また来る人数の上限
   },
   {
@@ -30,7 +30,7 @@ NLS.CHAPTERS = [
       { date:16, n:5, pat:50, gap:[5,10] }
     ],
     storyDate: 28,
-    hints: 2,
+    hints: 1,
     revisitMax: 2   // 前の章の最後の夜にまちがえた客は、この章の最初の夜に来る
   },
   {
@@ -45,7 +45,7 @@ NLS.CHAPTERS = [
       { date:21, n:6, pat:45, gap:[5,10] }
     ],
     storyDate: 25,
-    hints: 2,
+    hints: 1,
     revisitMax: 2
   },
   {
@@ -60,7 +60,7 @@ NLS.CHAPTERS = [
       { date:11, n:6, pat:44, gap:[5,9] }
     ],
     storyDate: 19,  // 雪の土曜日（覆面の評論家）
-    hints: 2,
+    hints: 1,
     revisitMax: 2
   },
   {
@@ -76,7 +76,7 @@ NLS.CHAPTERS = [
       { date:16, n:6, pat:44, gap:[5,9], alone:true }
     ],
     storyDate: 17,  // 店長のいない土曜日（黒田）
-    hints: 2,
+    hints: 1,
     revisitMax: 2
   },
   {
@@ -91,7 +91,7 @@ NLS.CHAPTERS = [
       { date:11, n:6, pat:42, gap:[5,9] }
     ],
     storyDate: 13,  // 大雪と停電の土曜日（元バンドマン。ヒロインが帰れなくなる）
-    hints: 2,
+    hints: 1,
     revisitMax: 2
   },
   {
@@ -106,7 +106,7 @@ NLS.CHAPTERS = [
       { date:11, n:7, pat:42, gap:[4,9] }
     ],
     storyDate: 13,  // 雪解けの土曜日（別荘を手放すフランス人の元外交官）
-    hints: 2,
+    hints: 1,
     revisitMax: 2
   },
   {
@@ -121,7 +121,7 @@ NLS.CHAPTERS = [
       { date:15, n:7, pat:41, gap:[4,8] }
     ],
     storyDate: 17,  // 貸し切りの土曜日（イタリア人シェフと、シチリアから来た母）
-    hints: 2,
+    hints: 1,
     revisitMax: 2
   },
   {
@@ -136,7 +136,7 @@ NLS.CHAPTERS = [
       { date:13, n:7, pat:40, gap:[4,8] }
     ],
     storyDate: 15,  // 雨上がりの土曜日（和菓子屋・白樺堂の三世代）。その夜、主人公が店長を試す
-    hints: 2,
+    hints: 1,
     revisitMax: 2
   },
   {
@@ -151,7 +151,7 @@ NLS.CHAPTERS = [
       { date:17, n:7, pat:40, gap:[4,8] }
     ],
     storyDate: 19,  // 霧雨の土曜日（ジョージアの造り手ギオルギ）。店長が打ち明ける
-    hints: 2,
+    hints: 1,
     revisitMax: 2
   },
   {
@@ -166,7 +166,7 @@ NLS.CHAPTERS = [
       { date:14, n:7, pat:39, gap:[4,8] }
     ],
     storyDate: 17,  // 一夜目：夕立のあとの土曜日（塩沢夫妻の金婚式）。二夜目は24日（千曲川の造り手）＝data/story/ch11.js の date
-    hints: 2,
+    hints: 1,
     revisitMax: 2
   },
   {
@@ -181,7 +181,7 @@ NLS.CHAPTERS = [
       { date:11, n:7, pat:39, gap:[4,8] }
     ],
     storyDate: 14,  // 花火の土曜日（佐久の蔵元・大沢さん）
-    hints: 2,
+    hints: 1,
     revisitMax: 2
   },
   {
@@ -200,10 +200,10 @@ NLS.CHAPTERS = [
 ];
 
 // 店の成長
-// steps：章が変わるとき、そこまでの信用でバックバーのボトルが増える（shelf=段ごとのボトル数、gold=金色ラベルの一本）
-// items：章のあいだの「仕入れ会議」で、手元のお金で買えるもの。効き目は js/engine.js（has で見る）、絵は js/ui.js の drawDecor
+// steps：章が変わるとき、そこまでの評判でバックバーのボトルが増える（shelf=段ごとのボトル数、gold=金色ラベルの一本）
+// items：章のあいだの「仕入れ会議」で、お金で買えるもの。効き目は js/engine.js（has で見る）、絵は js/ui.js の drawDecor
 //   pat=客が待てる秒数が増える、hint=店長に聞ける回数が増える、n=一晩の客が増える、tip=笑って帰った客のチップ、food=笑って帰った客のおつまみ代、reg=常連が来やすくなる
-// buzz：信用で決まる町のうわさ。n=一晩の客の増減、reg=常連が寄る見こみ（0〜1）
+// buzz：評判で決まる町のうわさ。n=一晩の客の増減、reg=常連が寄る見こみ（0〜1）
 NLS.SHOP = {
   base: 8,
   steps: [
