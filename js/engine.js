@@ -11,7 +11,7 @@ const E = NLS.engine = {
   st: null,   // 物語の日の状態
   ch: null,   // 今の章の設定
 
-  // cash＝お金（仕入れ会議で使う）、own＝買った店の品（data/chapters.js の SHOP.items の id）
+  // cash＝売上（画面の呼び方。仕入れ会議で使うと減る。yen は使っても減らない、これまでの稼ぎ）、own＝買った店の品（data/chapters.js の SHOP.items の id）
   reset() { this.S = { chapter: 1, day: 0, yen: 0, cash: 0, own: [], trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, gold: false }, cs: this.newStats(0), hist: [], ex: null }; this.D = null; this.st = null; this.setChapter(1); },
   setChapter(id) { this.S.chapter = id; this.ch = NLS.CHAPTERS.find(c => c.id === id); },
   nextChapter() { return NLS.CHAPTERS.find(c => c.id === this.ch.id + 1) || null; },
@@ -264,7 +264,7 @@ const E = NLS.engine = {
     this.reset(); const S = this.S, x = d.S;
     this.setChapter(x.chapter);
     Object.assign(S, { day: x.day, yen: x.yen, trust: x.trust, shop: { ...S.shop, ...x.shop } });
-    // 店の経営より前のセーブには cash / own がない。それまでの売上をお金に、吊るしのグラス（rack）は買ったことにする
+    // 店の経営より前のセーブには cash / own がない。それまでの売上を cash に、吊るしのグラス（rack）は買ったことにする
     S.cash = x.cash ?? x.yen ?? 0;
     S.own = x.own || (x.shop && x.shop.rack ? ['glass'] : []);
     // 値段の仕組みより前のセーブには cs / hist がない。そのときは今の評判から数え始める

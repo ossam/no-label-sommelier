@@ -201,7 +201,7 @@ NLS.CHAPTERS = [
 
 // 店の成長
 // steps：章が変わるとき、そこまでの評判でバックバーのボトルが増える（shelf=段ごとのボトル数、gold=金色ラベルの一本）
-// items：章のあいだの「仕入れ会議」で、お金で買えるもの。効き目は js/engine.js（has で見る）、絵は js/ui.js の drawDecor
+// items：章のあいだの「仕入れ会議」で、売上で買えるもの。効き目は js/engine.js（has で見る）、絵は js/ui.js の drawDecor
 //   pat=客が待てる秒数が増える、hint=店長に聞ける回数が増える、n=一晩の客が増える、tip=笑って帰った客のチップ、food=笑って帰った客のおつまみ代、reg=常連が来やすくなる
 // buzz：評判で決まる町のうわさ。n=一晩の客の増減、reg=常連が寄る見こみ（0〜1）
 NLS.SHOP = {

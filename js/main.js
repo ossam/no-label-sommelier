@@ -6,7 +6,7 @@ const bgm = name => NLS.sound && NLS.sound.play(name);
 let timer = null;
 
 // 上の帯に出す数字。営業中は「今夜あと何人」も出す
-const status = () => `<span class="st ${E.S.trust > 0 ? 'up' : E.S.trust < 0 ? 'down' : ''}"><small>評判</small><b>${E.S.trust > 0 ? '+' : ''}${E.S.trust}</b></span><span class="st"><small>お金</small><b>${fmt(E.S.cash)}</b></span>`
+const status = () => `<span class="st ${E.S.trust > 0 ? 'up' : E.S.trust < 0 ? 'down' : ''}"><small>評判</small><b>${E.S.trust > 0 ? '+' : ''}${E.S.trust}</b></span><span class="st"><small>売上</small><b>${fmt(E.S.cash)}</b></span>`
   + (E.D ? `<span class="st"><small>今夜の客</small><b>あと${E.remaining() + E.waiting()}人</b></span>` : '');
 const drawHud = () => ui.hud(`<span class="date">${E.ch.month}月${E.date()}日　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
 const storyHud = () => quiet(true) || ui.hud(`<span class="date">${E.ch.month}月${E.storyDate()}日　物語の日</span>${status()}`);
@@ -123,7 +123,7 @@ const endDay = () => {
   ui.openOv(`<div class="closed"><span class="tag">今夜の帳面</span><p class="rank">${E.ch.month}月${r.date}日、閉店</p></div><div class="in">
  <div class="tally">${cell('ok', '笑って帰った客', d.ok)}${cell(d.ng ? 'ng' : '', '首をかしげた客', d.ng)}${cell('', '待ちきれずに帰った客', d.lost)}${cell(d.push ? 'ng' : '', '予算を超えた一杯', d.push)}${cell('yen', '今夜の売上', fmt(d.yen))}</div>
  ${notes.map(n => `<p class="hint">${esc(n)}</p>`).join('')}
- <p class="hint">評判 ${E.S.trust > 0 ? '+' : ''}${E.S.trust}（${esc(E.buzz().label)}）　お金 ${fmt(E.S.cash)}</p>
+ <p class="hint">評判 ${E.S.trust > 0 ? '+' : ''}${E.S.trust}（${esc(E.buzz().label)}）　売上 ${fmt(E.S.cash)}</p>
  ${ui.mainButton('ovx', 'まかないの時間へ')}</div>`, () => window.scrollTo({ top: 0 }));
   ui.view(`<div class="fade"><span class="tag">閉店後・まかないの時間</span>
  <p class="say">${esc(r.makanai)}</p>${word ? `<p class="say">${esc(word)}</p>` : ''}
@@ -224,7 +224,7 @@ const finale = () => {
   E.save('finale');
   drawShop(); ui.clearGuests(); ui.clearGlasses(); storyHud();
   ui.view(`<div class="fade"><span class="tag">${chName(E.ch)}　${esc(E.ch.title)}　おわり</span><p class="say">${esc(f.text)}</p>
- <p class="hint">評判 ${E.S.trust}　売上の合計 ${fmt(E.S.yen)}　お金 ${fmt(E.S.cash)}</p>${ledger()}
+ <p class="hint">評判 ${E.S.trust}　これまでの稼ぎ ${fmt(E.S.yen)}　売上 ${fmt(E.S.cash)}</p>${ledger()}
  ${next ? ui.mainButton('nx', `${chName(next)}「${next.title}」へ`) : ui.mainButton('re', '最初から遊ぶ')}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>`);
   window.scrollTo({ top: 0 });
   if (next) $('#nx').onclick = () => interlude(E.advanceChapter());
@@ -238,7 +238,7 @@ const ledger = () => {
   return `<div class="card ledger"><h3>店の帳面</h3>${rows.map(row).join('')}</div>`;
 };
 
-// ── 章のあいだ：季節が変わり、店が少し育つ。お金で、店長と仕入れ会議 ──
+// ── 章のあいだ：季節が変わり、店が少し育つ。売上で、店長と仕入れ会議 ──
 const interlude = r => {
   const T = NLS.COMMON.shop, fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k]);
   E.save('chapter'); bgm('makanai');
@@ -261,12 +261,12 @@ const interlude = r => {
     ui.hud(`<span class="date">${E.ch.month}月　${E.ch.seasonLabel}・${E.ch.title}</span>${status()}`);
     const items = NLS.SHOP.items.map(it => {
       const own = E.has(it.id), can = E.canBuy(it.id);
-      return `<div class="item ${own ? 'own' : ''}"><p><b>${esc(it.name)}</b>　${own ? '店にある' : fmt(it.yen)}</p><p class="hint">${esc(it.effect)}</p>${own ? '' : `<button data-buy="${it.id}" ${can ? '' : 'disabled'}>${can ? '買う' : 'お金が足りない'}</button>`}</div>`;
+      return `<div class="item ${own ? 'own' : ''}"><p><b>${esc(it.name)}</b>　${own ? '店にある' : fmt(it.yen)}</p><p class="hint">${esc(it.effect)}</p>${own ? '' : `<button data-buy="${it.id}" ${can ? '' : 'disabled'}>${can ? '買う' : '売上が足りない'}</button>`}</div>`;
     }).join('');
     ui.view(`<div class="fade"><span class="tag">季節が変わる</span>${text ? `<p class="say">${esc(text)}</p>` : ''}
  ${r.resumed ? '' : growth()}
  <div class="card"><h3>町のうわさ：${esc(bz.label)}</h3><p>${esc(bz.text)}</p></div>
- <div class="card shopping"><h3>仕入れ会議　お金 ${fmt(E.S.cash)}</h3><p class="hint">${esc(T.meeting)}</p>${bought ? `<p class="say">${esc(bought.say)}</p>` : ''}${items}</div>
+ <div class="card shopping"><h3>仕入れ会議　売上 ${fmt(E.S.cash)}</h3><p class="hint">${esc(T.meeting)}</p>${bought ? `<p class="say">${esc(bought.say)}</p>` : ''}${items}</div>
  ${ui.mainButton('nx', '店へ')}</div>`);
     ui.box.querySelectorAll('[data-buy]:not([disabled])').forEach(b => b.onclick = () => {
       bought = E.buy(b.dataset.buy); if (!bought) return;
@@ -321,7 +321,7 @@ const title = () => {
   const jumps = NLS.CHAPTERS.filter(c => c.id > 1).map(c => `<button data-j="${c.id}">${chName(c)}から試す（試作用：前の章まで評判+${6 * (c.id - 1)}、2人まちがえた状態）</button>`).join('');
   ui.view(`<div class="fade"><div class="titlebox"><p class="who">${esc(t.kicker)}</p><h1>${esc(t.name)}</h1>${t.sub ? `<p class="sub">${esc(t.sub)}</p>` : ''}</div><p class="dim">${t.lead.map(esc).join('<br>')}</p>
  <div class="opts"><button id="howto" class="howto-btn">はじめての方へ　<b>遊び方を見る</b></button></div>
- ${saved ? `<div class="card"><h3>続きのデータ</h3><p>${esc(savedLabel(saved))}</p><p class="hint">評判 ${saved.S.trust > 0 ? '+' : ''}${saved.S.trust}　売上 ${fmt(saved.S.yen)}</p></div>` : ''}
+ ${saved ? `<div class="card"><h3>続きのデータ</h3><p>${esc(savedLabel(saved))}</p><p class="hint">評判 ${saved.S.trust > 0 ? '+' : ''}${saved.S.trust}　売上 ${fmt(saved.S.cash != null ? saved.S.cash : saved.S.yen)}</p></div>` : ''}
  ${ui.mainButton('go', saved ? '続きから' : 'はじめる')}
  <div class="opts" style="margin-top:8px">${saved ? '<button id="new">はじめから（続きのデータは消える）</button>' : ''}${jumps}</div><p class="note">${esc(t.note)}</p></div>`);
   // はじめての人は、「はじめる」の前に遊び方を見せる（一度見たら出さない）
@@ -404,7 +404,7 @@ const notesTab = () => {
 const bookTab = () => {
   const S = E.S, total = NLS.QUESTIONS.filter(q => !q.scene).length;
   panel('帳面', `<div class="tally"><div class="${S.trust > 0 ? 'ok' : S.trust < 0 ? 'ng' : ''}"><small>評判</small><b>${S.trust > 0 ? '+' : ''}${S.trust}</b></div><div><small>いまの章</small><b>第${E.ch.id}章</b></div>
- <div><small>出会った注文</small><b class="sm">${S.seen.size} / ${total}</b></div><div><small>復習ノート</small><b class="sm">${NLS.notes.list().length}問</b></div><div class="yen"><small>売上の合計</small><b>${fmt(S.yen)}</b></div><div class="yen"><small>お金</small><b>${fmt(S.cash)}</b></div></div>
+ <div><small>出会った注文</small><b class="sm">${S.seen.size} / ${total}</b></div><div><small>復習ノート</small><b class="sm">${NLS.notes.list().length}問</b></div><div class="yen"><small>これまでの稼ぎ</small><b>${fmt(S.yen)}</b></div><div class="yen"><small>売上</small><b>${fmt(S.cash)}</b></div></div>
  <p class="hint">第${E.ch.id}章「${esc(E.ch.title)}」　${E.ch.month}月・${esc(E.ch.seasonLabel)}</p>
  <div class="card"><h3>町のうわさ：${esc(E.buzz().label)}</h3><p>${esc(E.buzz().text)}</p><p class="hint">${esc(NLS.COMMON.business.next(S.trust))}</p></div>
  <div class="card"><h3>店の品</h3><p>${S.own.length ? NLS.SHOP.items.filter(it => E.has(it.id)).map(it => esc(it.name)).join('、') : 'まだ何もない。章のあいだの仕入れ会議で買える。'}</p></div>${ledger()}`);
