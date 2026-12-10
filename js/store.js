@@ -35,7 +35,11 @@ const post = async (path, body) => {
 };
 const unlock = async j => { put({ token: j.token, email: j.email || '', at: Date.now() }); await paidChapters(j.token); markLoaded(); };
 
+// 発売記念の値段の期間か（until の日の終わりまで）
+const onSale = () => { const x = C.sale; return !!(x && x.until && x.buyUrl && Date.now() < new Date(x.until + 'T23:59:59+09:00').getTime()); };
 const S = NLS.store = {
+  price: () => onSale() ? C.sale.price : C.price,
+  sale: () => onSale() ? { price: C.sale.price, until: C.sale.until, regular: C.price } : null,
   on: !!C.enabled,
   owned: () => !C.enabled || !!get(),
   free: id => !C.enabled || id <= C.freeUpTo,
@@ -44,7 +48,7 @@ const S = NLS.store = {
   email: () => (get() || {}).email || '',
   justBought: false,   // 支払いから戻ってきて、本編が開いたところ（main.js がお礼を出す）
   error: '',           // 読みこめなかったときの説明（main.js が出す）
-  buy() { if (C.buyUrl) location.href = C.buyUrl; },
+  buy() { const u = onSale() ? C.sale.buyUrl : C.buyUrl; if (u) location.href = u; },
   // 購入を復元する。成功したら本編のデータまで読みこむ
   async restore(email, receipt) { await unlock(await post('restore', { email, receipt })); },
   ready: null

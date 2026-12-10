@@ -17,7 +17,7 @@
 1. **Stripe**（https://dashboard.stripe.com/register）
    - 本人確認と振込先の口座を登録
    - 設定 → メール → 「成功した支払い」のレシートを送る をオン（復元に領収書番号を使うため）
-   - 商品「無免許ソムリエ 本編」1,200円 の支払いリンクを作る
+   - 商品「無免許ソムリエ 本編」の支払いリンクを2つ作る：定価1,200円と、発売記念980円（最初の1か月）
      - 支払い後の動作：「自分のサイトにリダイレクト」→ `https://<公開アドレス>/?paid={CHECKOUT_SESSION_ID}`
    - 支払いリンクの URL（`https://buy.stripe.com/...`）と ID（`plink_...`）、シークレットキー（`sk_live_...`）を用意
 2. **Cloudflare**（https://dash.cloudflare.com/sign-up 無料）
@@ -27,7 +27,7 @@
 
 ## Claude がやること（上がそろったら）
 
-3. `data/store.js` の `buyUrl` に支払いリンクを入れる
+3. `data/store.js` の `buyUrl`（1,200円）と `sale.buyUrl`・`sale.until`（980円、発売日から1か月）を入れる
 4. `legal/index.html` の【　】（販売事業者・メール）を埋める
 5. テスト用キー（`sk_test_...`）で、買う → 本編が開く → 別ブラウザで復元、を通して確かめる
 6. 本番のキーに切りかえて販売開始

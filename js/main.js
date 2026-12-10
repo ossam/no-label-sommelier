@@ -391,7 +391,9 @@ const howto = (done, i = 0) => {
 // ── 本編（第4章〜終章）の買い切り。設定は data/store.js、仕組みは js/store.js ──
 const ST = () => NLS.STORE, store = NLS.store;
 const locked = c => { const id = typeof c === 'number' ? c : c && c.id; return !!id && !store.canPlay(id); };
-const yen = () => fmt(ST().price);
+const yen = () => fmt(store.price());
+// 発売記念の値段のときは、定価と期限も添える
+const saleNote = () => { const x = store.sale(); if (!x) return ''; const [, m, d] = x.until.split('-').map(Number); return `<p class="sale">発売記念　${m}月${d}日まで（そのあとは${fmt(x.regular)}）</p>`; };
 // 第3章を終えたところ（または本編のセーブから続けようとしたとき）
 const buyView = next => {
   bgm('makanai'); ui.clearGuests(); ui.clearGlasses();
@@ -399,7 +401,7 @@ const buyView = next => {
   const paid = NLS.CHAPTERS.filter(c => c.id >= ST().paidFrom && c.id <= ST().paidTo);
   ui.view(`<div class="fade"><span class="tag">ここから本編</span>
  <p class="say">窓の外で、最初の雪が舞いはじめた。\n店長がコインを弾く。「冬の客は、秋の客より手ごわいぞ」</p>
- <div class="card goal buy"><p class="g-kick">本編　${esc(chName(paid[0]))}から${esc(chName(paid[paid.length - 1]))}まで</p><h3>${yen()}　一度買えば、ずっと遊べる</h3>
+ <div class="card goal buy"><p class="g-kick">本編　${esc(chName(paid[0]))}から${esc(chName(paid[paid.length - 1]))}まで</p><h3>${yen()}　一度買えば、ずっと遊べる</h3>${saleNote()}
  <p>${esc(ST().pitch)}</p>
  <ol class="buy-chs">${paid.map(c => `<li><b>${esc(chName(c))}</b>　${c.month}月　${esc(c.title)}</li>`).join('')}</ol>
  <p class="hint">ここまでの評判・売上・手帳は、そのまま続きます。登録はいりません。支払いは Stripe（カード・Apple Pay・Google Pay）。支払いのあと、この店に戻ってきます。</p></div>
