@@ -4,6 +4,9 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const files = [...html.matchAll(/<script src="(data\/[^"]+)"><\/script>/g)].map(m => m[1]);
+// 第4章〜終章（本編）は index.html に書かず js/store.js が読みこむので、data/story と data/questions の残りも足す
+const chs = fs.readdirSync(path.join(root, 'data/questions')).filter(f => /^ch\d+\.js$/.test(f)).sort();
+for (const f of chs) for (const d of ['story', 'questions']) { const p = `data/${d}/${f}`; if (!files.includes(p) && fs.existsSync(path.join(root, p))) files.push(p); }
 const ctx = { window: {} }; ctx.NLS = ctx.window.NLS = {}; vm.createContext(ctx);
 for (const f of files) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8').replace(/window\.NLS = window\.NLS \|\| \{\};/, ''), ctx, { filename: f });
 const { TAGS, QUESTIONS, CHAPTERS, STORIES } = ctx.NLS;

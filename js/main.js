@@ -237,9 +237,9 @@ const progress = (tk, next, f) => {
   ui.view(`<div class="fade"><span class="tag">${chName(E.ch)}　おわり</span>
  ${next ? '' : keyCard()}${journey({ end: true, full: true })}${tk ? taskResult(tk) : ''}
  <p class="hint">評判 ${E.S.trust}　これまでの稼ぎ ${fmt(E.S.yen)}　売上 ${fmt(E.S.cash)}</p>${ledger()}
- ${next ? ui.mainButton('nx', `${chName(next)}「${next.title}」へ`) : ui.mainButton('re', '最初から遊ぶ')}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>`);
+ ${next ? ui.mainButton('nx', locked(next) ? `${chName(next)}「${next.title}」へ（本編）` : `${chName(next)}「${next.title}」へ`) : ui.mainButton('re', '最初から遊ぶ')}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>`);
   window.scrollTo({ top: 0 });
-  if (next) $('#nx').onclick = () => interlude(E.advanceChapter());
+  if (next) $('#nx').onclick = () => locked(next) ? buyView(next) : interlude(E.advanceChapter());
   else $('#re').onclick = () => { E.clearSave(); E.reset(); title(); };
 };
 
@@ -388,18 +388,77 @@ const howto = (done, i = 0) => {
   if (i) $('#hxb').onclick = () => howto(done, i - 1);
 };
 
+// ── 本編（第4章〜終章）の買い切り。設定は data/store.js、仕組みは js/store.js ──
+const ST = () => NLS.STORE, store = NLS.store;
+const locked = c => { const id = typeof c === 'number' ? c : c && c.id; return !!id && !store.canPlay(id); };
+const yen = () => fmt(store.price());
+// 発売記念の値段のときは、定価と期限も添える
+const saleNote = () => { const x = store.sale(); if (!x) return ''; const [, m, d] = x.until.split('-').map(Number); return `<p class="sale">発売記念　${m}月${d}日まで（そのあとは${fmt(x.regular)}）</p>`; };
+// 第3章を終えたところ（または本編のセーブから続けようとしたとき）
+const buyView = next => {
+  bgm('makanai'); ui.clearGuests(); ui.clearGlasses();
+  ui.hud(next ? `<span class="date">${next.month}月　${esc(next.seasonLabel)}・${esc(next.title)}</span>` : '');
+  const paid = NLS.CHAPTERS.filter(c => c.id >= ST().paidFrom && c.id <= ST().paidTo);
+  ui.view(`<div class="fade"><span class="tag">ここから本編</span>
+ <p class="say">窓の外で、最初の雪が舞いはじめた。\n店長がコインを弾く。「冬の客は、秋の客より手ごわいぞ」</p>
+ <div class="card goal buy"><p class="g-kick">本編　${esc(chName(paid[0]))}から${esc(chName(paid[paid.length - 1]))}まで</p><h3>${yen()}　一度買えば、ずっと遊べる</h3>${saleNote()}
+ <p>${esc(ST().pitch)}</p>
+ <ol class="buy-chs">${paid.map(c => `<li><b>${esc(chName(c))}</b>　${c.month}月　${esc(c.title)}</li>`).join('')}</ol>
+ <p class="hint">ここまでの評判・売上・手帳は、そのまま続きます。登録はいりません。支払いは Stripe（カード・Apple Pay・Google Pay）。支払いのあと、この店に戻ってきます。</p></div>
+ <div class="opts"><button id="buy" class="main">本編を買う（${yen()}）</button><button id="restore">前に買った（購入を復元）</button><button id="back">タイトルへ</button></div>
+ <p class="note"><a href="${esc(ST().legal)}" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p></div>`);
+  window.scrollTo({ top: 0 });
+  $('#buy').onclick = () => store.buy();
+  $('#restore').onclick = () => restoreOv(() => next && !locked(next) ? title() : null);
+  $('#back').onclick = title;
+};
+// 購入を復元：買ったときのメールアドレスと、Stripe から届いたレシートの「領収書番号」
+const restoreOv = (done, msg = '') => {
+  ui.openOv(`<div class="in"><p class="rank">購入を復元する</p>
+ <p>別のスマホやブラウザで買った本編を、ここでも開けます。買ったときに届いたレシートのメールを見てください。</p>
+ <label class="field">メールアドレス<input id="r-mail" type="email" autocomplete="email" inputmode="email"></label>
+ <label class="field">領収書番号（レシートにある「1234-5678」のような番号）<input id="r-no" inputmode="numeric" autocomplete="off"></label>
+ ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+ <div class="opts"><button id="r-go" class="main">復元する</button><button id="ovx">やめる</button></div></div>`);
+  $('#r-go').onclick = async () => {
+    const mail = $('#r-mail').value.trim(), no = $('#r-no').value.trim();
+    if (!mail || !no) return;
+    $('#r-go').disabled = true; $('#r-go').textContent = '確かめています…';
+    try { await store.restore(mail, no); closeOv(); ui.openOv(`<div class="in"><p class="rank">本編が開きました</p><p class="say">おかえりなさい。店長が、黙ってグラスを磨いている。</p>${ui.mainButton('ovx', '店に戻る')}</div>`, () => { done ? done() : null; drawTabs(); }); }
+    catch (e) { restoreOv(done, e.msg || '見つかりませんでした。メールアドレスと領収書番号を確かめてください。'); }
+  };
+};
+const closeOv = () => { ui.ov.hidden = true; ui.ov.innerHTML = ''; document.body.classList.remove('ovopen'); };
+// 支払いから戻ってきたとき
+const thanks = () => ui.openOv(`<div class="in"><p class="rank">ありがとうございます</p>
+ <p class="say">本編が開きました。\n店長「……冬が来るぞ。コートを出しておけ」</p>
+ <p class="hint">支払いのレシートが Stripe からメールで届きます。別のスマホで遊ぶときは、そのメールの領収書番号で「購入を復元」できます。</p>${ui.mainButton('ovx', '店に戻る')}</div>`);
+// 遊び方・設定タブの、本編のカード
+const storeCard = () => {
+  if (!store.on) return '';
+  const own = store.owned();
+  return `<div class="card" style="margin-top:14px"><h3>本編（第${ST().paidFrom}章〜終章）　${own ? '購入済み' : yen()}</h3>
+ <p>${own ? `ありがとうございます。${store.email() ? `（${esc(store.email())}）` : ''}` : `第${ST().freeUpTo}章までは無料です。続きは一度買えば、ずっと遊べます。`}</p>
+ <div class="opts">${own ? '' : `<button id="t-buy">本編を買う（${yen()}）</button>`}<button id="t-restore">購入を復元する</button></div>
+ <p class="note"><a href="${esc(ST().legal)}" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p></div>`;
+};
+const storeButtons = () => {
+  const b = $('#t-buy'); if (b) b.onclick = () => store.buy();
+  const r = $('#t-restore'); if (r) r.onclick = () => restoreOv(() => helpTab());
+};
+
 // ── タイトルとプロローグ ──
 const title = () => {
   const t = NLS.COMMON.title, saved = E.loadSave();
   clearInterval(timer); E.reset(); bgm('shop'); drawShop(); ui.clearGuests(); ui.clearGlasses(); ui.hud('');
-  const jumps = NLS.CHAPTERS.filter(c => c.id > 1).map(c => `<button data-j="${c.id}">${chName(c)}から試す（試作用：前の章まで評判+${6 * (c.id - 1)}、2人まちがえた状態）</button>`).join('');
+  const jumps = NLS.CHAPTERS.filter(c => c.id > 1 && !locked(c)).map(c => `<button data-j="${c.id}">${chName(c)}から試す（試作用：前の章まで評判+${6 * (c.id - 1)}、2人まちがえた状態）</button>`).join('');
   ui.view(`<div class="fade"><div class="titlebox"><p class="who">${esc(t.kicker)}</p><h1>${esc(t.name)}</h1>${t.sub ? `<p class="sub">${esc(t.sub)}</p>` : ''}</div><p class="dim">${t.lead.map(esc).join('<br>')}</p>
  <div class="opts"><button id="howto" class="howto-btn">はじめての方へ　<b>遊び方を見る</b></button></div>
  ${saved ? `<div class="card"><h3>続きのデータ</h3><p>${esc(savedLabel(saved))}</p><p class="hint">評判 ${saved.S.trust > 0 ? '+' : ''}${saved.S.trust}　売上 ${fmt(saved.S.cash != null ? saved.S.cash : saved.S.yen)}</p></div>` : ''}
  ${ui.mainButton('go', saved ? '続きから' : 'はじめる')}
  <div class="opts" style="margin-top:8px">${saved ? '<button id="new">はじめから（続きのデータは消える）</button>' : ''}${jumps}</div><p class="note">${esc(t.note)}</p></div>`);
   // はじめての人は、「はじめる」の前に遊び方を見せる（一度見たら出さない）
-  $('#go').onclick = () => saved ? resume(saved) : howtoSeen() ? prologue(0) : howto(() => prologue(0));
+  $('#go').onclick = () => saved && locked(saved.S.chapter) ? buyView(NLS.CHAPTERS.find(c => c.id === saved.S.chapter)) : saved ? resume(saved) : howtoSeen() ? prologue(0) : howto(() => prologue(0));
   $('#howto').onclick = () => howto(null);
   if (saved) $('#new').onclick = () => { E.clearSave(); E.reset(); prologue(0); };
   ui.box.querySelectorAll('[data-j]').forEach(b => b.onclick = () => interlude(E.jumpToChapter(+b.dataset.j)));
@@ -505,8 +564,10 @@ const helpTab = () => {
   const snd = NLS.sound;
   panel('遊び方・設定', `<div class="opts"><button id="t-howto" class="howto-btn">遊び方を見る（${NLS.COMMON.howto.length}ページ）</button>
  ${snd ? `<button id="t-snd" aria-pressed="${snd.on}">音楽　<b>${snd.on ? 'オン' : 'オフ'}</b></button>` : ''}</div>
+ ${storeCard()}
  <div class="card" style="margin-top:14px"><h3>保存について</h3><p>閉店後と章の切り目で、このブラウザに自動で保存されます。復習ノートは保存とは別に残るので、はじめからやり直しても消えません。</p></div>`);
   $('#t-howto').onclick = () => howto(null);
+  storeButtons();
   const sb = $('#t-snd'); if (sb) sb.onclick = () => { snd.toggle(); helpTab(); };
 };
 // 「☆ あとで復習する」はどの画面でも同じ動き
@@ -518,5 +579,10 @@ document.addEventListener('click', e => {
 });
 drawTabs();
 
-title();
+// 本編のデータが届いてから（販売前は、その場で読みこむだけ）タイトルへ
+NLS.store.ready.then(() => {
+  title();
+  if (NLS.store.justBought) thanks();
+  else if (NLS.store.error) ui.openOv(`<div class="in"><p class="rank">お知らせ</p><p class="say">${esc(NLS.store.error)}</p>${ui.mainButton('ovx', '閉じる')}</div>`);
+});
 })();
