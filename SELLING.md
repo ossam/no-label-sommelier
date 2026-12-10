@@ -23,7 +23,7 @@
 2. **Cloudflare**（https://dash.cloudflare.com/sign-up 無料）
    - Workers & Pages → Pages → GitHub のリポジトリをつなぐ
    - ビルドコマンド `node tools/build-site.js --sell`、出力先 `dist`
-   - 環境変数（暗号化）：`STRIPE_SECRET_KEY` / `LICENSE_SECRET`（長いでたらめな文字列）/ `STRIPE_PAYMENT_LINK`
+   - 環境変数（暗号化）：`STRIPE_SECRET_KEY` / `LICENSE_SECRET`（長いでたらめな文字列）/ `STRIPE_PAYMENT_LINK`（2つの支払いリンクの plink_ をカンマ区切り）
 
 ## Claude がやること（上がそろったら）
 

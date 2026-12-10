@@ -2,7 +2,7 @@
 // 環境変数（Cloudflare Pages の設定 → 環境変数。どれも「暗号化」にする）
 //   STRIPE_SECRET_KEY    Stripe のシークレットキー（sk_live_... / 試すときは sk_test_...）
 //   LICENSE_SECRET       購入の印に署名する、長くてでたらめな文字列（自分で作る。変えると全員の印が無効になる）
-//   STRIPE_PAYMENT_LINK  本編の支払いリンクの ID（plink_...）。入れておくと、ほかの商品の支払いでは開かない
+//   STRIPE_PAYMENT_LINK  本編の支払いリンクの ID（plink_...）。定価と発売記念の2つはカンマ区切り。入れておくと、ほかの商品の支払いでは開かない
 const enc = new TextEncoder();
 const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const hmac = async (secret, text) => {
@@ -30,7 +30,8 @@ export const stripe = async (env, path) => {
 };
 // 本編の支払いとして有効か（支払い済み・本編の支払いリンク・返金されていない）
 export const paidSession = (env, s) => s && s.status === 'complete' && s.payment_status === 'paid'
-  && (!env.STRIPE_PAYMENT_LINK || s.payment_link === env.STRIPE_PAYMENT_LINK)
+  && (!env.STRIPE_PAYMENT_LINK || links(env).includes(s.payment_link))
   && !(s.payment_intent && s.payment_intent.latest_charge && s.payment_intent.latest_charge.refunded);
+export const links = env => String(env.STRIPE_PAYMENT_LINK || '').split(',').map(x => x.trim()).filter(Boolean);
 export const readJson = async request => { try { return await request.json(); } catch (e) { return {}; } };
 export const ready = env => !!(env.STRIPE_SECRET_KEY && env.LICENSE_SECRET);
