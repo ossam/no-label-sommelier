@@ -1,0 +1,14 @@
+// 本編の販売の設定（第1〜3章は無料、第4章〜終章を買い切り）
+// enabled:false のあいだは、今までどおり全章を無料で遊べる（販売を始めるときに true にする。手順は SELLING.md）
+window.NLS = window.NLS || {};
+NLS.STORE = {
+  enabled: false,
+  freeUpTo: 3,                 // ここまでの章は無料
+  paidFrom: 4, paidTo: 13,     // 本編（買い切り）に入る章。この章のデータは、買った人にだけ api/paid から届く
+  price: 1200,                 // 画面に出す値段（実際の値段は Stripe の支払いリンク側で決まる。変えたら両方を直す）
+  buyUrl: '',                  // Stripe の支払いリンク（https://buy.stripe.com/...）
+  api: 'api/',                 // 支払いの確認と本編のデータを返すところ（Cloudflare Pages の functions/api）
+  legal: 'legal/',             // 特定商取引法に基づく表記
+  // 本編の中身（購入画面に出す）
+  pitch: '冬のピノ・ノワールから、夏の終わりの一周年の夜まで。十の章と、三百二十の注文。店長の秘密と、ケイが帰ってくる夜。'
+};
