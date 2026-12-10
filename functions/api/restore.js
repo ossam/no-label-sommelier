@@ -15,6 +15,6 @@ export async function onRequestPost({ request, env }) {
       const hit = (list.data || []).find(s => paidSession(env, s) && digits(s.payment_intent && s.payment_intent.latest_charge && s.payment_intent.latest_charge.receipt_number) === no);
       if (hit) return json({ token: await makeToken(env, hit.id), email: (hit.customer_details && hit.customer_details.email) || e });
     }
-  } catch (e) { return fail(502, 'stripe', '確認ができませんでした。少し待ってから試してください。'); }
+  } catch (e) { console.log('stripe', e.status, JSON.stringify(e.body || {}), String(e)); return json({ error: 'stripe', message: '確認ができませんでした。少し待ってから試してください。', detail: (e.body && e.body.error && e.body.error.message) || String(e).slice(0, 200) }, 502); }
   return fail(404, 'not_found', '見つかりませんでした。メールアドレスと領収書番号を確かめてください。');
 }
