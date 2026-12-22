@@ -27,11 +27,21 @@ const idle = () => {
   const next = nextSeat();
   ui.view(`<p class="say dim">${waiting ? '客か吹き出しをタップして、注文を聞く。' : '客を待っている。'}</p><p class="hint">今夜あと ${left + waiting} 人。${E.D.cfg.alone ? '今夜は店長がいない。' : `店長に聞けるのは、あと ${E.D.hints} 回。`}</p>${next != null ? ui.mainButton('nextq', '注文を取る') : ''}`);
   if (next != null) $('#nextq').onclick = () => selectSeat(nextSeat());
+  if (scrollY > 0) window.scrollTo({ top: 0 });   // 注文の画面で送った分を戻して、カウンターを見せる
 };
 // 片手でも進められるように：画面下の「注文を取る」は、残り時間のいちばん少ない客を自動で選ぶ
 const nextSeat = () => { let best = null, low = 2;
   E.D.seats.forEach((g, i) => { if (!g || g.served) return; const p = patience(g); if (p < low) { low = p; best = i; } });
   return best; };
+// 選択肢が画面の下（タブの裏）に隠れるときは、注文の文がいちばん上に来るまで送る
+const fitOrder = () => {
+  const last = ui.box.querySelector('.order .opts button:last-child'); if (!last) return;
+  const tabs = $('#tabs'), bar = $('#topbar');
+  const limit = (tabs ? tabs.getBoundingClientRect().top : innerHeight) - 8;
+  if (last.getBoundingClientRect().bottom <= limit) return;
+  const top = ui.box.getBoundingClientRect().top + scrollY - (bar ? bar.getBoundingClientRect().height : 0);
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+};
 const selectSeat = i => { if (!E.select(i)) return; drawGuests(); drawOrder(); };
 const drawOrder = () => {
   const D = E.D, g = D.sel != null && D.seats[D.sel];
@@ -42,10 +52,12 @@ const drawOrder = () => {
   if (g.reg && !g.hello) g.hello = ui.pick(g.reg.hello);
   const head = g.reg ? `<span class="tag">常連　${esc(g.reg.name)}</span><p class="say">${esc(g.hello)}</p><p class="who">聞かれたこと（${esc(q.who)}）</p>`
     : `${g.ret ? `<span class="tag">${esc(R[g.ret])}</span>` : ''}<p class="who">${esc(q.who)}</p>`;
-  ui.view(`<div class="fade">${head}<p class="say">「${esc(q.say)}」</p>
+  const ask = `<button class="ask" id="ask" ${E.canHint(g) ? '' : 'disabled style="opacity:.35"'}>${D.cfg.alone ? '店長は留守' : `店長に聞く（あと${D.hints}回）`}</button>`;
+  ui.view(`<div class="fade order">${head}<p class="say">「${esc(q.say)}」</p>
+ ${g.hint ? `<p class="hint">店長「${esc(g.hint)}」</p>` : `<div class="row ask-row">${ask}</div>`}
  <div class="opts">${g.opts.map((t, i) => { const p = E.price(q, t); return `<button data-o="${i}" class="${g.out.includes(t) ? 'out' : ''}" ${g.out.includes(t) ? 'disabled' : ''}>${esc(t)}${p ? `<span class="price">${fmt(p)}</span>` : ''}</button>`; }).join('')}</div>
- <div class="row"><button class="ask" id="ask" ${E.canHint(g) ? '' : 'disabled style="opacity:.35"'}>${D.cfg.alone ? '店長は留守' : `店長に聞く（あと${D.hints}回）`}</button></div>
- ${g.hint ? `<p class="hint">店長「${esc(g.hint)}」</p>` : ''}</div>`);
+</div>`);
+  fitOrder();
   ui.box.querySelectorAll('[data-o]:not([disabled])').forEach(e => e.onclick = () => serve(D.sel, g.opts[+e.dataset.o]));
   const ab = $('#ask'); if (ab && !ab.disabled) ab.onclick = () => { E.useHint(D.sel); drawOrder(); };
 };
@@ -313,7 +325,7 @@ const taskIntro = () => {
  ${first ? `<p>${esc(G().text)}</p><p class="tk-head">${E.ch.month}月の、店長の宿題</p>` : ''}<p class="tk-text">${esc(t.text)}</p>
  ${first ? '' : journey()}<p class="hint">章の終わりまでに達成すると、店長から品物と小遣い（${fmt(t.yen)}）がもらえる。下の「手帳」でいつでも見られる。</p></div>
  ${ui.mainButton('nx', first ? '最初の夜へ' : '店を開ける')}</div>`);
-  window.scrollTo({ top: 0 }); $('#nx').onclick = startDay;
+  window.scrollTo({ top: 0 }); $('#nx').onclick = () => first && !howtoSeen() ? quickHowto(startDay) : startDay();
 };
 // 章の終わり：宿題の結果
 const taskResult = ({ t, p, fresh }) => `<div class="card goal ${p.finished ? 'won' : ''}"><p class="g-kick">店長の宿題</p><h3>${esc(t.text)}　${taskState(t, p)}</h3>
@@ -372,6 +384,13 @@ const howtoPic = k => {
   if (k === 'tally') return `<div class="tally hx-tally"><div class="ok"><small>笑って帰った客</small><b>6</b></div><div><small>首をかしげた客</small><b>1</b></div><div class="yen"><small>今夜の売上</small><b>¥8,400</b></div></div>`;
   return `<div class="hx-opts"><p class="hx-story">「何か、元気が出るのください」</p>${opt('「好きな味は？」と聞く', '')}${opt('「何かあったの？」と聞く', '')}</div>`;
 };
+// はじめての人には、最初の夜の前に一枚だけ（くわしい遊び方は、タイトルと「遊び方・設定」のタブから）
+const quickHowto = done => {
+  const Q = NLS.COMMON.quick;
+  ui.openOv(`<div class="in"><span class="tag">${esc(Q.tag)}</span><p class="rank">${esc(Q.head)}</p>
+ <ol class="quick">${Q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="hint">${esc(Q.more)}</p>
+ ${ui.mainButton('ovx', Q.btn)}</div>`, () => { try { localStorage.setItem(HOWTO_KEY, '1'); } catch (e) {} done(); });
+};
 // done：最後のページのボタンを押したとき（はじめての「はじめる」なら、そのままプロローグへ）
 const howto = (done, i = 0) => {
   const P = NLS.COMMON.howto, p = P[i], last = i === P.length - 1;
@@ -400,12 +419,14 @@ const buyView = next => {
   ui.hud(next ? `<span class="date">${next.month}月　${esc(next.seasonLabel)}・${esc(next.title)}</span>` : '');
   const paid = NLS.CHAPTERS.filter(c => c.id >= ST().paidFrom && c.id <= ST().paidTo);
   ui.view(`<div class="fade"><span class="tag">ここから本編</span>
- <p class="say">窓の外で、最初の雪が舞いはじめた。\n店長がコインを弾く。「冬の客は、秋の客より手ごわいぞ」</p>
+ <p class="say">${esc(ST().scene)}</p>
  <div class="card goal buy"><p class="g-kick">本編　${esc(chName(paid[0]))}から${esc(chName(paid[paid.length - 1]))}まで</p><h3>${yen()}　一度買えば、ずっと遊べる</h3>${saleNote()}
  <p>${esc(ST().pitch)}</p>
- <ol class="buy-chs">${paid.map(c => `<li><b>${esc(chName(c))}</b>　${c.month}月　${esc(c.title)}</li>`).join('')}</ol>
+ <ul class="buy-hooks">${ST().hooks.map(h => `<li>${esc(h)}</li>`).join('')}</ul>
+ <details class="buy-more"><summary>十の章の一覧を見る</summary><ul class="buy-chs">${paid.map(c => `<li><b>${esc(chName(c))}</b>　${c.month}月　${esc(c.title)}</li>`).join('')}</ul></details>
  <p class="hint">ここまでの評判・売上・手帳は、そのまま続きます。登録はいりません。支払いは Stripe（カード・Apple Pay・Google Pay）。支払いのあと、この店に戻ってきます。</p></div>
- <div class="opts"><button id="buy" class="main">本編を買う（${yen()}）</button><button id="restore">前に買った（購入を復元）</button><button id="back">タイトルへ</button></div>
+ <div class="opts"><button id="restore">前に買った（購入を復元）</button><button id="back">タイトルへ</button></div>
+ ${ui.mainButton('buy', `本編を買う（${yen()}）`)}
  <p class="note"><a href="${esc(ST().legal)}" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p></div>`);
   window.scrollTo({ top: 0 });
   $('#buy').onclick = () => store.buy();
@@ -451,14 +472,16 @@ const storeButtons = () => {
 const title = () => {
   const t = NLS.COMMON.title, saved = E.loadSave();
   clearInterval(timer); E.reset(); bgm('shop'); drawShop(); ui.clearGuests(); ui.clearGlasses(); ui.hud('');
-  const jumps = NLS.CHAPTERS.filter(c => c.id > 1 && !locked(c)).map(c => `<button data-j="${c.id}">${chName(c)}から試す（試作用：前の章まで評判+${6 * (c.id - 1)}、2人まちがえた状態）</button>`).join('');
+  // 章を飛ばすボタンは作る人の確認用。アドレスの最後に ?dev=1 をつけたときだけ出す
+  const dev = /[?&]dev=1\b/.test(location.search);
+  const jumps = !dev ? '' : NLS.CHAPTERS.filter(c => c.id > 1 && !locked(c)).map(c => `<button data-j="${c.id}">${chName(c)}から試す（試作用：前の章まで評判+${6 * (c.id - 1)}、2人まちがえた状態）</button>`).join('');
   ui.view(`<div class="fade"><div class="titlebox"><p class="who">${esc(t.kicker)}</p><h1>${esc(t.name)}</h1>${t.sub ? `<p class="sub">${esc(t.sub)}</p>` : ''}</div><p class="dim">${t.lead.map(esc).join('<br>')}</p>
  <div class="opts"><button id="howto" class="howto-btn">はじめての方へ　<b>遊び方を見る</b></button></div>
  ${saved ? `<div class="card"><h3>続きのデータ</h3><p>${esc(savedLabel(saved))}</p><p class="hint">評判 ${saved.S.trust > 0 ? '+' : ''}${saved.S.trust}　売上 ${fmt(saved.S.cash != null ? saved.S.cash : saved.S.yen)}</p></div>` : ''}
  ${ui.mainButton('go', saved ? '続きから' : 'はじめる')}
- <div class="opts" style="margin-top:8px">${saved ? '<button id="new">はじめから（続きのデータは消える）</button>' : ''}${jumps}</div><p class="note">${esc(t.note)}</p></div>`);
+ <div class="opts" style="margin-top:8px">${saved ? '<button id="new">はじめから（続きのデータは消える）</button>' : ''}${jumps}</div>${t.note ? `<p class="note">${esc(t.note)}</p>` : ''}</div>`);
   // はじめての人は、「はじめる」の前に遊び方を見せる（一度見たら出さない）
-  $('#go').onclick = () => saved && locked(saved.S.chapter) ? buyView(NLS.CHAPTERS.find(c => c.id === saved.S.chapter)) : saved ? resume(saved) : howtoSeen() ? prologue(0) : howto(() => prologue(0));
+  $('#go').onclick = () => saved && locked(saved.S.chapter) ? buyView(NLS.CHAPTERS.find(c => c.id === saved.S.chapter)) : saved ? resume(saved) : prologue(0);
   $('#howto').onclick = () => howto(null);
   if (saved) $('#new').onclick = () => { E.clearSave(); E.reset(); prologue(0); };
   ui.box.querySelectorAll('[data-j]').forEach(b => b.onclick = () => interlude(E.jumpToChapter(+b.dataset.j)));

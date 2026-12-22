@@ -262,3 +262,19 @@ button.mark.on{border-style:solid;background:rgba(201,164,92,.14)}
 .err{color:#e36a7c;font-size:14px}
 .note a{color:var(--gold2)}
 .sale{display:inline-block;margin:-4px 0 8px;padding:2px 10px;border:1px solid var(--wine);border-radius:999px;color:#f0a0ad;font-size:13px}
+
+/* 注文の画面：4つの選択肢と「店長に聞く」が、スマホでも一画面に入るように詰める */
+.order .say{margin-bottom:8px}
+.order .ask-row{margin:0 0 10px;justify-content:flex-end}
+.order .ask-row .ask{min-height:36px;padding:4px 14px;font-size:13px}
+.order > .hint{margin:0 0 10px}
+.order .opts{gap:6px}
+.order .opts button{padding:8px 12px;min-height:44px;line-height:1.5}
+/* はじめての人に見せる一枚（最初の夜の前） */
+.quick{margin:6px 0 12px;padding-left:1.5em;font-family:"Shippori Mincho B1",serif;font-size:17px;line-height:1.8}
+.quick li{margin-bottom:8px}.quick li::marker{color:var(--gold);font-weight:800}
+/* 購入画面：この先で起きること、章の一覧は折りたたむ */
+.buy-hooks{list-style:none;margin:10px 0 12px;padding:0;font-family:"Shippori Mincho B1",serif;font-size:16px;line-height:1.7}
+.buy-hooks li{padding:8px 0 8px 14px;border-left:2px solid var(--gold);margin-bottom:8px}
+.buy-more{margin:0 0 10px;font-size:14px}.buy-more summary{color:var(--gold2);cursor:pointer;padding:6px 0}
+.buy-more .buy-chs{list-style:none;padding-left:0;margin-top:4px}
