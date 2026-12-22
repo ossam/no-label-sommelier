@@ -49,9 +49,9 @@ export const page = ({ hits, survey }) => {
   const avg = (a, k) => a.length ? (a.reduce((x, s) => x + s[k], 0) / a.length).toFixed(1) : '—';
   const buyLine = Object.keys(BUY).map(k => `${BUY[k]} ${buys.filter(s => s.buy === k).length}人（${pct(buys.filter(s => s.buy === k).length, buys.length)}）`).join('　');
   const notes = survey.filter(s => s.note).map(s => `<li><span class="d">${esc(s.d)}　面白さ${s.fun == null ? '—' : s.fun}　${esc(BUY[s.buy] || '—')}　すすめたい${s.rec == null ? '—' : s.rec}</span><br>${esc(s.note)}</li>`).join('');
-  return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>無免許ソムリエ　遊ばれ方</title>
+  return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>今夜のワインは、ぼくに選ばせてください。　遊ばれ方</title>
 <style>body{font:15px/1.7 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:16px;color:#222}h1{font-size:20px}h2{font-size:16px;margin-top:28px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}.n{text-align:right;font-variant-numeric:tabular-nums}.d{color:#777;font-size:12px}li{margin-bottom:10px}.big{font-size:18px}.scroll{overflow-x:auto}</style></head><body>
-<h1>無免許ソムリエ　遊ばれ方</h1><p class="d">${esc(today())} 現在。一台のブラウザにつき、それぞれ一回だけ数えています。名前やメールは記録していません。</p>
+<h1>今夜のワインは、ぼくに選ばせてください。　遊ばれ方</h1><p class="d">${esc(today())} 現在。一台のブラウザにつき、それぞれ一回だけ数えています。名前やメールは記録していません。</p>
 <h2>どこまで進んだか（合計）</h2><table><tr><th>できごと</th><th class="n">人数</th><th class="n">始めた人のうち</th></tr>${rows}</table>
 <h2>アンケート（${survey.length}人）</h2>
 <p class="big">面白さ　平均 ${avg(funs, 'fun')} / 5　　すすめたい度　平均 ${avg(recs, 'rec')} / 10</p><p>${buyLine}</p>

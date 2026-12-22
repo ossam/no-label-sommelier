@@ -1,4 +1,6 @@
-# 無免許ソムリエ（仮）
+# 今夜のワインは、ぼくに選ばせてください。
+
+副題「無免許ソムリエの一年」。2026-12-22 に「無免許ソムリエ」から改題（英語名の案は Let Me Pick Your Wine Tonight）。ホーム画面などの短い名前は「今夜のワイン」。題は `data/story/common.js` の title のほか、`index.html`・`manifest.json`・`welcome/`・`legal/`・`server/stats.js` にもあります。
 
 `index.html` をブラウザで開くと遊べます（ビルド不要）。古い試作は `prototype/index.html` にそのまま残してあります。
 

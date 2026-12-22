@@ -1,6 +1,6 @@
 {
-  "name": "無免許ソムリエ",
-  "short_name": "無免許ソムリエ",
+  "name": "今夜のワインは、ぼくに選ばせてください。",
+  "short_name": "今夜のワイン",
   "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",

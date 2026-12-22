@@ -498,7 +498,7 @@ const title = () => {
   // 章を飛ばすボタンは作る人の確認用。アドレスの最後に ?dev=1 をつけたときだけ出す
   const dev = /[?&]dev=1\b/.test(location.search);
   const jumps = !dev ? '' : NLS.CHAPTERS.filter(c => c.id > 1 && !locked(c)).map(c => `<button data-j="${c.id}">${chName(c)}から試す（試作用：前の章まで評判+${6 * (c.id - 1)}、2人まちがえた状態）</button>`).join('');
-  ui.view(`<div class="fade"><div class="titlebox"><p class="who">${esc(t.kicker)}</p><h1>${esc(t.name)}</h1>${t.sub ? `<p class="sub">${esc(t.sub)}</p>` : ''}</div><p class="dim">${t.lead.map(esc).join('<br>')}</p>
+  ui.view(`<div class="fade"><div class="titlebox"><p class="who">${esc(t.kicker)}</p><h1>${t.lines.map(esc).join('<br>')}</h1>${t.sub ? `<p class="sub">${esc(t.sub)}</p>` : ''}</div><p class="dim">${t.lead.map(esc).join('<br>')}</p>
  <div class="opts"><button id="howto" class="howto-btn">はじめての方へ　<b>遊び方を見る</b></button></div>
  ${saved ? `<div class="card"><h3>続きのデータ</h3><p>${esc(savedLabel(saved))}</p><p class="hint">評判 ${saved.S.trust > 0 ? '+' : ''}${saved.S.trust}　売上 ${fmt(saved.S.cash != null ? saved.S.cash : saved.S.yen)}</p></div>` : ''}
  ${ui.mainButton('go', saved ? '続きから' : 'はじめる')}
