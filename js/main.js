@@ -125,6 +125,7 @@ const endDay = () => {
   ui.clearGuests(); bgm('makanai'); drawHud();
   const found = E.addClues('day' + E.S.day);   // 謎の手帳：まかないの時間に気づいたこと
   E.save('day');
+  if (E.ch.id === 1 && E.S.day === 1) NLS.stats.hit('night1');
   // その夜の結果は、まずポップアップで大きく見せる（営業中の場面とのメリハリ）。閉じると、まかないの時間
   const cell = (cls, label, n) => `<div class="${cls}"><small>${label}</small><b>${n}</b></div>`;
   // 評判と店の品が、今夜にどう効いたか
@@ -237,7 +238,7 @@ const ending = (e, guest) => {
 const finale = () => {
   const f = E.story().finale, next = E.nextChapter();
   const found = E.addClues('finale'), tk = E.finishTask();
-  E.save('finale');
+  E.save('finale'); NLS.stats.hit('ch' + E.ch.id);
   drawShop(); ui.clearGuests(); ui.clearGlasses(); storyHud();
   ui.view(`<div class="fade"><span class="tag">${chName(E.ch)}　${esc(E.ch.title)}　おわり</span><p class="say">${esc(f.text)}</p>
  ${ui.mainButton('nx', '一年の道のりを見る')}</div>`);
@@ -251,7 +252,9 @@ const progress = (tk, next, f) => {
  <p class="hint">評判 ${E.S.trust}　これまでの稼ぎ ${fmt(E.S.yen)}　売上 ${fmt(E.S.cash)}</p>${ledger()}
  ${next ? ui.mainButton('nx', locked(next) ? `${chName(next)}「${next.title}」へ（本編）` : `${chName(next)}「${next.title}」へ`) : ui.mainButton('re', '最初から遊ぶ')}${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}</div>`);
   window.scrollTo({ top: 0 });
-  if (next) $('#nx').onclick = () => locked(next) ? buyView(next) : interlude(E.advanceChapter());
+  const go = () => locked(next) ? buyView(next) : interlude(E.advanceChapter());
+  // 無料の章を終えたところで、一度だけアンケート（答えなくても進める）
+  if (next) $('#nx').onclick = () => E.ch.id === ST().freeUpTo && NLS.COMMON.survey.on && !NLS.stats.has('survey') ? survey(go) : go();
   else $('#re').onclick = () => { E.clearSave(); E.reset(); title(); };
 };
 
@@ -407,6 +410,26 @@ const howto = (done, i = 0) => {
   if (i) $('#hxb').onclick = () => howto(done, i - 1);
 };
 
+// ── 無料の章を終えた人へのアンケート（文は data/story/common.js の survey、送り先は js/stats.js） ──
+const survey = done => {
+  const V = NLS.COMMON.survey, a = {};
+  const pick = (k, list) => `<div class="sv-row" data-k="${k}">${list.map(([v, t]) => `<button data-v="${esc(v)}">${esc(t)}</button>`).join('')}</div>`;
+  ui.openOv(`<div class="in survey"><span class="tag">${esc(V.tag)}</span><p class="rank">${esc(V.head)}</p><p class="hint">${esc(V.lead)}</p>
+ <p class="sv-q">${esc(V.fun)}</p>${pick('fun', V.funOpts.map((t, i) => [i + 1, t]))}
+ <p class="sv-q">${esc(V.buy.replace('{yen}', yen()))}</p>${pick('buy', V.buyOpts)}
+ <p class="sv-q">${esc(V.rec)}</p>${pick('rec', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, n]))}<p class="sv-ends"><span>${esc(V.recLo)}</span><span>${esc(V.recHi)}</span></p>
+ <label class="field">${esc(V.note)}<textarea id="sv-note" rows="3" maxlength="500"></textarea></label>
+ <p class="hint">${esc(V.privacy)}</p>
+ <div class="opts"><button id="sv-send" class="main">${esc(V.send)}</button><button id="sv-skip">${esc(V.skip)}</button></div></div>`);
+  ui.ov.querySelectorAll('.sv-row button').forEach(b => b.onclick = () => {
+    const row = b.parentNode; a[row.dataset.k] = b.dataset.v;
+    row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  });
+  const close = () => { ui.ov.hidden = true; ui.ov.innerHTML = ''; document.body.classList.remove('ovopen'); done(); };
+  $('#sv-send').onclick = () => { NLS.stats.survey({ ...a, note: $('#sv-note').value }); ui.openOv(`<div class="in"><p class="rank">${esc(V.thanksHead)}</p><p class="say">${esc(V.thanks)}</p>${ui.mainButton('ovx', V.next)}</div>`, done); };
+  $('#sv-skip').onclick = () => { NLS.stats.mark('survey'); close(); };
+};
+
 // ── 本編（第4章〜終章）の買い切り。設定は data/store.js、仕組みは js/store.js ──
 const ST = () => NLS.STORE, store = NLS.store;
 const locked = c => { const id = typeof c === 'number' ? c : c && c.id; return !!id && !store.canPlay(id); };
@@ -415,7 +438,7 @@ const yen = () => fmt(store.price());
 const saleNote = () => { const x = store.sale(); if (!x) return ''; const [, m, d] = x.until.split('-').map(Number); return `<p class="sale">発売記念　${m}月${d}日まで（そのあとは${fmt(x.regular)}）</p>`; };
 // 第3章を終えたところ（または本編のセーブから続けようとしたとき）
 const buyView = next => {
-  bgm('makanai'); ui.clearGuests(); ui.clearGlasses();
+  bgm('makanai'); ui.clearGuests(); ui.clearGlasses(); NLS.stats.hit('buyview');
   ui.hud(next ? `<span class="date">${next.month}月　${esc(next.seasonLabel)}・${esc(next.title)}</span>` : '');
   const paid = NLS.CHAPTERS.filter(c => c.id >= ST().paidFrom && c.id <= ST().paidTo);
   ui.view(`<div class="fade"><span class="tag">ここから本編</span>
@@ -429,7 +452,7 @@ const buyView = next => {
  ${ui.mainButton('buy', `本編を買う（${yen()}）`)}
  <p class="note"><a href="${esc(ST().legal)}" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p></div>`);
   window.scrollTo({ top: 0 });
-  $('#buy').onclick = () => store.buy();
+  $('#buy').onclick = () => { NLS.stats.hit('buyclick'); store.buy(); };
   $('#restore').onclick = () => restoreOv(() => next && !locked(next) ? title() : null);
   $('#back').onclick = title;
 };
@@ -464,7 +487,7 @@ const storeCard = () => {
  <p class="note"><a href="${esc(ST().legal)}" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p></div>`;
 };
 const storeButtons = () => {
-  const b = $('#t-buy'); if (b) b.onclick = () => store.buy();
+  const b = $('#t-buy'); if (b) b.onclick = () => { NLS.stats.hit('buyclick'); store.buy(); };
   const r = $('#t-restore'); if (r) r.onclick = () => restoreOv(() => helpTab());
 };
 
@@ -515,7 +538,7 @@ const resume = d => {
 const prologue = i => {
   const list = E.story().prologue || [], p = list[i];
   if (!p) return E.task() ? taskIntro() : startDay();
-  bgm('shop');
+  bgm('shop'); if (E.ch.id === 1 && i === 0) NLS.stats.hit('start');
   const head = i === 0 && E.ch.id > 1 ? `<span class="tag">${chName(E.ch)}　${esc(E.ch.title)}</span>` : '';
   ui.view(`<div class="fade">${head}${p.who ? `<p class="who">${esc(p.who)}</p>` : ''}<p class="say">${esc(p.say)}</p>${ui.mainButton('nx', p.btn)}</div>`);
   $('#nx').onclick = () => prologue(i + 1);
@@ -605,7 +628,7 @@ drawTabs();
 // 本編のデータが届いてから（販売前は、その場で読みこむだけ）タイトルへ
 NLS.store.ready.then(() => {
   title();
-  if (NLS.store.justBought) thanks();
+  if (NLS.store.justBought) { NLS.stats.hit('bought'); thanks(); }
   else if (NLS.store.error) ui.openOv(`<div class="in"><p class="rank">お知らせ</p><p class="say">${esc(NLS.store.error)}</p>${ui.mainButton('ovx', '閉じる')}</div>`);
 });
 })();
