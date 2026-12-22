@@ -73,7 +73,7 @@ const E = NLS.engine = {
       // alone：店長が留守の夜（ヒントなし、店長の絵も出ない）
       // まちがえた客は翌日また来る（同じ注文で再挑戦）
       queue: S.miss.filter(q => !q.scene).slice(0, this.ch.revisitMax),
-      // まだ見ていない注文を先に、見た注文はあとに。はじめの一本（intro）は、章の最初の夜に先に出し、そのあとは一人おきに混ぜる
+      // まだ見ていない注文を先に、見た注文はあとに。はじめの一本（intro）は、章の最初の夜に先に出し、そのあとは一晩に1つ（introFirst）
       pool: [...this.introFirst(fresh.filter(q => !S.seen.has(q.id)), S.day === 1), ...shuffle(fresh.filter(q => S.seen.has(q.id)))]
     };
     S.miss = [];
@@ -82,9 +82,10 @@ const E = NLS.engine = {
 
   introFirst(qs, first) {
     const a = shuffle(qs.filter(q => q.tags.includes('intro'))), b = shuffle(qs.filter(q => !q.tags.includes('intro')));
-    if (first) return [...a, ...b];
-    const out = []; while (a.length || b.length) { if (a.length) out.push(a.shift()); if (b.length) out.push(b.shift()); }
-    return out;
+    // 入門ばかりで章のテーマ（シャルドネなど）の注文が出なくならないように、数をしぼる。
+    // 最初の夜：第1章は入門から（一晩ぶん）、ほかの章は入門を3つまで。二日目からは、二人目に入門を1つだけ
+    const k = first ? (this.ch.id === 1 ? a.length : 3) : 1;
+    return first ? [...a.slice(0, k), ...b, ...a.slice(k)] : [...b.slice(0, 1), ...a.slice(0, k), ...b.slice(1), ...a.slice(k)];
   },
   waiting() { return this.D.seats.filter(g => g && !g.served).length; },
   remaining() { return this.D.cfg.n - this.D.spawned; },
