@@ -12,10 +12,10 @@ const E = NLS.engine = {
   ch: null,   // 今の章の設定
 
   // cash＝売上（画面の呼び方。仕入れ会議で使うと減る。yen は使っても減らない、これまでの稼ぎ）、own＝買った店の品（data/chapters.js の SHOP.items の id）
-  reset() { this.S = { chapter: 1, day: 0, yen: 0, cash: 0, own: [], trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, gold: false }, cs: this.newStats(0), hist: [], ex: null, tasks: [], clues: [], clueSeen: 0 }; this.D = null; this.st = null; this.setChapter(1); },
+  reset() { this.S = { chapter: 1, day: 0, yen: 0, cash: 0, own: [], trust: 0, miss: [], seen: new Set(), shop: { shelf: NLS.SHOP.base, gold: false }, cs: this.newStats(0), hist: [], ex: null, tasks: [], clues: [], clueSeen: 0, y2: null }; this.D = null; this.st = null; this.setChapter(1); },
   setChapter(id) { this.S.chapter = id; this.ch = NLS.CHAPTERS.find(c => c.id === id); },
   nextChapter() { return NLS.CHAPTERS.find(c => c.id === this.ch.id + 1) || null; },
-  story() { return NLS.STORIES[this.ch.id]; },
+  story() { return this.S.y2 ? this.y2Story() : NLS.STORIES[this.ch.id]; },
   // 物語の日。ふつうは一夜（story）、二夜ある章は stories の配列（第11章）。n は何夜目か（0から）
   storyCount() { const s = this.story(); return s.stories ? s.stories.length : 1; },
   storyObj(n = this.st ? this.st.n : 0) { const s = this.story(); return s.stories ? s.stories[n] : s.story; },
@@ -49,6 +49,9 @@ const E = NLS.engine = {
   // ── 問題 ──
   questions() { return NLS.QUESTIONS.filter(q => q.chapter === this.ch.id); },
   orders() { return this.questions().filter(q => !q.scene); },
+  allOrders() { return NLS.QUESTIONS.filter(q => !q.scene); },
+  // まだ会っていない注文の数（終章の総ざらいで見たカードは、会ったことにする）
+  unmet() { const ex = new Set(this.S.ex ? this.S.ex.ids : []); return this.allOrders().filter(q => !this.S.seen.has(q.id) && !ex.has(q.id)).length; },
   question(id) { return NLS.QUESTIONS.find(q => q.id === id); },
   options(q) { const o = [q.answer, ...q.wrong]; return q.shuffle === false ? o : shuffle(o); },
 
@@ -57,25 +60,28 @@ const E = NLS.engine = {
   date() { const d = this.ch.days[this.S.day - 1]; return d ? d.date : this.storyDate(); },
   isLastDay() { return this.S.day >= this.ch.days.length; },
 
-  // 次の日へ。'day'（営業日）か 'story'（物語の日）を返す
+  // 次の日へ。'day'（営業日）か 'story'（物語の日）を返す。二年目の夜は、三晩で 'month'（次の月へ）
   nextDay() {
-    const S = this.S; S.day++;
+    const S = this.S;
+    if (S.y2 && this.isLastDay()) return 'month';
+    S.day++;
     if (this.isStoryDay()) { this.D = null; return 'story'; }
     const cfg = this.ch.days[S.day - 1];
     const used = new Set(S.miss.map(q => q.id));
     const fresh = this.orders().filter(q => !used.has(q.id));
     // 店の品と町のうわさで、今夜の決まりが少し変わる（cfg は data/chapters.js のまま、tonight に足し算した値）
-    const bz = this.buzz(), reg = this.pickRegular();
+    const bz = this.buzz(), reg = S.y2 ? this.y2Regular() : this.pickRegular();
     const tonight = { ...cfg, n: Math.max(3, cfg.n + bz.n + this.perk('n')) + (reg ? 1 : 0), pat: cfg.pat + this.perk('pat') };
     this.D = {
       cfg: tonight, base: cfg, buzzN: bz.n, reg, regDone: false, tip: 0, t: 0, next: 1.5, seats: [null, null, null, null, null], sel: null,
-      spawned: 0, ok: 0, ng: 0, lost: 0, yen: 0, push: 0, cheap: 0, hints: cfg.alone ? 0 : this.ch.hints + this.perk('hint'), pause: false, miss: [],
+      spawned: 0, met: 0, ok: 0, ng: 0, lost: 0, yen: 0, push: 0, cheap: 0, hints: cfg.alone ? 0 : this.ch.hints + this.perk('hint'), pause: false, miss: [],
       // alone：店長が留守の夜（ヒントなし、店長の絵も出ない）
       // まちがえた客は翌日また来る（同じ注文で再挑戦）
       queue: S.miss.filter(q => !q.scene).slice(0, this.ch.revisitMax),
       // まだ見ていない注文を先に、見た注文はあとに。はじめの一本（intro）は、章の最初の夜に先に出し、そのあとは一晩に1つ（introFirst）
       pool: [...this.introFirst(fresh.filter(q => !S.seen.has(q.id)), S.day === 1), ...shuffle(fresh.filter(q => S.seen.has(q.id)))]
     };
+    if (S.y2) { S.y2.n++; this.D.pool = this.y2Pool([...used, reg ? reg.q.id : ''], tonight.n); }
     S.miss = [];
     return 'day';
   },
@@ -103,9 +109,10 @@ const E = NLS.engine = {
     if (!q) return null;
     if (regNow) D.regDone = true;
     // ret：まちがえた客の再来店。'prev'＝前の章から、'yday'＝前の日から
-    const ret = fromQueue ? (q.chapter !== this.ch.id ? 'prev' : 'yday') : '';
+    const ret = fromQueue ? ((this.S.y2 ? this.S.day === 1 : q.chapter !== this.ch.id) ? 'prev' : 'yday') : '';
     D.seats[i] = { q, born: D.t, pat: D.cfg.pat, opts: this.options(q), out: [], hint: null, c: Math.floor(Math.random() * 12), ret: regNow ? '' : ret, reg: regNow ? D.reg.r : null };
-    D.spawned++; this.S.seen.add(q.id);
+    D.spawned++; if (!this.S.seen.has(q.id)) D.met++;   // met：今夜はじめて会った注文
+    this.S.seen.add(q.id); if (this.S.y2) this.S.y2.at[q.id] = this.S.y2.n;
     return i;
   },
 
@@ -123,6 +130,7 @@ const E = NLS.engine = {
       if (g && !g.served && D.t - g.born >= g.pat) {
         this.S.trust -= 1; D.lost++; this.S.cs.lost++; D.miss.push(g.q); D.seats[i] = null;
         if (D.sel === i) D.sel = null;
+        if (this.S.y2) this.y2Answered(g.q.id, false);
         ev.push({ type: 'leave', seat: i });
       }
     });
@@ -142,6 +150,7 @@ const E = NLS.engine = {
     const price = this.price(q, ans), push = !ok && !g.reg && q.budget != null && price > q.budget;
     const glass = q.type === 'bottle' ? 0 : this.HOUSE, tip = ok ? this.perk('tip') + (g.reg ? 500 : 0) : 0, food = ok ? this.perk('food') : 0;
     const total = price + glass + tip + food;
+    if (S.y2) this.y2Answered(q.id, ok);
     g.served = true; g.face = ok ? 1 : -1; D.pause = true; D.sel = null;
     S.yen += total; S.cash += total; D.yen += total; cs.yen += total; D.tip += tip + food;
     if (ok) { S.trust += 1; D.ok++; cs.ok++; if (D.cfg.alone) cs.alone++; if (price && price <= 1200) { D.cheap++; cs.cheap++; } }
@@ -216,23 +225,79 @@ const E = NLS.engine = {
   examDone() { return !!this.S.ex && this.S.ex.i >= this.S.ex.ids.length; },
 
   // ── 章が変わる ──
+  // そこまでの評判で棚を育てる。{ added＝増えたボトル, gold＝金色の一本が来たか } を返す
+  growShop() {
+    const S = this.S, before = { ...S.shop }, got = NLS.SHOP.steps.filter(s => S.trust >= s.trust);
+    S.shop = {
+      shelf: Math.max(before.shelf, NLS.SHOP.base + got.reduce((n, s) => n + (s.shelf || 0), 0)),
+      gold: before.gold || got.some(s => s.gold)
+    };
+    return { added: S.shop.shelf - before.shelf, gold: S.shop.gold && !before.gold };
+  },
   // 次の章へ進め、そこまでの評判で店を育てる。章のあいだの画面に出す内容を返す
   advanceChapter() {
     const S = this.S, next = this.nextChapter(), trust0 = S.cs.trust0, yen = S.cs.yen;
     S.hist.push({ id: this.ch.id, ...S.cs, trust: S.trust - S.cs.trust0 });
     S.cs = this.newStats(S.trust);
     this.setChapter(next.id); S.day = 0;
-    const before = { ...S.shop }, got = NLS.SHOP.steps.filter(s => S.trust >= s.trust);
-    S.shop = {
-      shelf: Math.max(before.shelf, NLS.SHOP.base + got.reduce((n, s) => n + (s.shelf || 0), 0)),
-      gold: before.gold || got.some(s => s.gold)
-    };
+    const grown = this.growShop();
     return {
-      trust: S.trust, gain: S.trust - trust0, yen, added: S.shop.shelf - before.shelf, gold: S.shop.gold && !before.gold,
+      trust: S.trust, gain: S.trust - trust0, yen, ...grown,
       buzz: this.buzz(), buzzUp: this.buzz().trust > this.buzz(trust0).trust,
       revisit: Math.min(S.miss.filter(q => !q.scene).length, this.ch.revisitMax)
     };
   },
+  // ── 二年目の夜（終章のあとの、終わりのない営業日。設定と台詞は data/story/ch13.js の YEAR2） ──
+  // S.chapter は 13 のまま、this.ch を「今月」の設定に差しかえる。一か月は三晩で、そのあと次の月へ
+  // S.y2：m＝何か月目か（0＝二年目の九月）、n＝これまでの夜の数、bad＝まちがえたままの注文、at＝注文ごとに最後に会った夜、
+  //       done＝ぜんぶの注文に会った、trust0 / yen0＝月のはじめの評判と稼ぎ
+  y2Chapter(m) {
+    const Y = NLS.YEAR2, month = (8 + m) % 12 + 1, y = 2 + Math.floor(m / 12), c = NLS.CHAPTERS.find(c => c.month === month);
+    return { id: 14, y2: true, home: c.id, title: `${['', '', '二', '三', '四', '五', '六', '七', '八', '九', '十'][y] || y}年目の夜`, season: c.season, seasonLabel: c.seasonLabel, month,
+      days: Y.days.map(date => ({ date, ...Y.night })), hints: Y.hints, revisitMax: Y.revisitMax };
+  },
+  y2Story() {
+    const Y = NLS.YEAR2, { m, n } = this.S.y2, own = m < 12 ? Y.months[this.ch.month] : null, line = Y.makanai[Math.max(0, n - 1 - Math.floor((n - 1) / 3) * (own ? 1 : 0)) % Y.makanai.length];
+    return { interlude: own ? own.open : Y.later[m % Y.later.length], makanai: [line, line, own ? own.close : line] };
+  },
+  startYear2() {
+    const S = this.S, ex = S.ex || { ids: [], miss: [] };
+    S.cs = this.newStats(S.trust); S.miss = []; S.day = 0;   // 終章は営業日がないので、帳面（hist）には残さない
+    ex.ids.forEach(id => S.seen.add(id));
+    S.y2 = { m: 0, n: 0, bad: ex.miss.slice(), at: {}, done: false, trust0: S.trust, yen0: S.yen };
+    this.ch = this.y2Chapter(0);
+    return { resumed: true, buzz: this.buzz() };
+  },
+  // 次の月へ。章のあいだの画面（advanceChapter）と同じ形で返す
+  nextMonth() {
+    const S = this.S, y = S.y2, gain = S.trust - y.trust0, yen = S.yen - y.yen0, up = this.buzz().trust > this.buzz(y.trust0).trust;
+    y.m++; y.trust0 = S.trust; y.yen0 = S.yen; S.day = 0; this.ch = this.y2Chapter(y.m);
+    return { trust: S.trust, gain, yen, ...this.growShop(), buzz: this.buzz(), buzzUp: up, revisit: Math.min(S.miss.length, this.ch.revisitMax) };
+  },
+  y2Answered(id, ok) { const y = this.S.y2; y.bad = y.bad.filter(x => x !== id); if (!ok) y.bad.push(id); },
+  // 今月に出してよい注文（季節の注文は、元の章の月だけ）
+  y2Orders() { const s = new Set(NLS.YEAR2.seasonal); return this.allOrders().filter(q => !s.has(q.id) || q.chapter === this.ch.home); },
+  // 今夜の注文の順。まだ会っていない注文が先（今月だけの季節の注文は、三晩に分けて必ず）、三人目に、まちがえたままの注文を一つ
+  // ぜんぶ会ったら、まちがえたままの注文、それから、会ったのがいちばん古い注文
+  y2Pool(skip, n) {
+    const S = this.S, y = S.y2, no = new Set(skip), all = shuffle(this.y2Orders().filter(q => !no.has(q.id))), s = new Set(NLS.YEAR2.seasonal);
+    const fresh = all.filter(q => !S.seen.has(q.id)), sea = fresh.filter(q => s.has(q.id)), rest = fresh.filter(q => !s.has(q.id));
+    const k = Math.min(n, Math.ceil(sea.length / (this.ch.days.length - S.day + 1)));
+    const a = [...shuffle([...sea.slice(0, k), ...rest.slice(0, Math.max(0, n - k))]), ...rest.slice(Math.max(0, n - k)), ...sea.slice(k)];
+    const met = all.filter(q => S.seen.has(q.id)), bad = met.filter(q => y.bad.includes(q.id));
+    const old = met.filter(q => !y.bad.includes(q.id)).sort((p, q) => (y.at[p.id] || 0) - (y.at[q.id] || 0));
+    return [...a.slice(0, 2), ...bad.slice(0, 1), ...a.slice(2), ...bad.slice(1), ...old];
+  },
+  // 今夜寄る常連。まだ会っていない注文があれば、それを持ってくる
+  y2Regular() {
+    const Y = NLS.YEAR2, p = Math.min(.9, Math.max(Y.reg, this.buzz().reg) + this.perk('reg')), S = this.S;
+    if (Math.random() >= p) return null;
+    const r = pick(NLS.REGULARS), no = new Set(S.miss.map(q => q.id)), qs = this.y2Orders().filter(q => q.chapter === r.ch && !no.has(q.id)), fresh = qs.filter(q => !S.seen.has(q.id));
+    return qs.length ? { r, q: pick(fresh.length ? fresh : qs), at: 1 + Math.floor(Math.random() * 2) } : null;
+  },
+  // ぜんぶの注文に会ったか。はじめて達した夜だけ true
+  y2Complete() { const y = this.S.y2; if (!y || y.done || this.unmet()) return false; y.done = true; return true; },
+
   // 試作用：第n章から始める（前の章までで評判を章ごとに+6、前の章で2人まちがえた状態）
   jumpToChapter(n) {
     this.reset(); const S = this.S;
@@ -315,6 +380,8 @@ const E = NLS.engine = {
     S.clueSeen = x.clueSeen ?? S.clues.length;
     S.miss = (x.miss || []).map(id => this.question(id)).filter(Boolean);
     S.seen = new Set((x.seen || []).filter(id => this.question(id)));
+    // 二年目の夜のセーブ。今月の設定に差しかえる
+    if (x.y2 && NLS.YEAR2) { S.y2 = { ...x.y2, bad: (x.y2.bad || []).filter(id => this.question(id)) }; this.ch = this.y2Chapter(S.y2.m); }
     return d.point;
   },
   storyEnding(k) {

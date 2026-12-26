@@ -43,6 +43,11 @@ for (const c of CHAPTERS) {
   if (orders < need) errors.push(`第${c.id}章: 注文が ${orders} 問しかない（一晩 ${need} 人に足りない）`);
 }
 
+// 二年目の夜（data/story/ch13.js の YEAR2）：十二の月の台詞がそろっているか
+const Y = ctx.NLS.YEAR2;
+if (!Y) errors.push('YEAR2 がない');
+else for (let m = 1; m <= 12; m++) if (!Y.months[m] || !Y.months[m].open || !Y.months[m].close) errors.push(`二年目の夜: ${m}月の台詞がない`);
+
 console.log(`問題 ${QUESTIONS.length} 問（章 ${CHAPTERS.length}）\n\n教本分野タグごとの問題数`);
 for (const [k, label] of Object.entries(TAGS)) {
   const n = QUESTIONS.filter(q => (q.tags || []).includes(k)).length;

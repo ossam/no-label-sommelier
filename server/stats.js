@@ -1,9 +1,9 @@
 // 試遊と発売後の「どこまで遊ばれたか」の記録。名前・メール・IPアドレスは残さない
 // Cloudflare Pages の設定 → バインディングで、D1 データベースを変数名 DB として結びつけると動く（なければ何も記録しない）
 // 結果は api/stats?key=<STATS_KEY> で見る（STATS_KEY は環境変数。入れていなければ誰にも見えない）
-export const EVENTS = ['start', 'night1', 'ch1', 'ch2', 'ch3', 'survey', 'buyview', 'buyclick', 'bought', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'ch10', 'ch11', 'ch12', 'ch13'];
+export const EVENTS = ['start', 'night1', 'ch1', 'ch2', 'ch3', 'survey', 'buyview', 'buyclick', 'bought', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'ch10', 'ch11', 'ch12', 'ch13', 'y2'];
 export const LABELS = { start: '物語を始めた', night1: '最初の夜を終えた', ch1: '第1章を終えた', ch2: '第2章を終えた', ch3: '第3章を終えた', survey: 'アンケートに答えた', buyview: '購入画面を見た', buyclick: '「本編を買う」を押した', bought: '買った',
-  ch4: '第4章を終えた', ch5: '第5章を終えた', ch6: '第6章を終えた', ch7: '第7章を終えた', ch8: '第8章を終えた', ch9: '第9章を終えた', ch10: '第10章を終えた', ch11: '第11章を終えた', ch12: '第12章を終えた', ch13: '終章を終えた' };
+  ch4: '第4章を終えた', ch5: '第5章を終えた', ch6: '第6章を終えた', ch7: '第7章を終えた', ch8: '第8章を終えた', ch9: '第9章を終えた', ch10: '第10章を終えた', ch11: '第11章を終えた', ch12: '第12章を終えた', ch13: '終章を終えた', y2: '二年目の夜を始めた' };
 export const BUY = { yes: '買いたい', maybe: '迷う', no: '買わない' };
 
 export const setup = db => db.batch([
